@@ -1,6 +1,6 @@
 {
     "metadata": {
-        "timestamp": "2026-12-09 14:16:50.134258",
+        "timestamp": "2026-12-09 15:27:16.098581",
         "rve_type": "Periodic High-Density Composite",
         "record_version": 2
     },
@@ -8,8 +8,8 @@
         "name": "FPS (Fiber Packing System)",
         "version": "7.1.0.dev0",
         "git": {
-            "commit": "0c60415ed3f12d6b6d3c40aaa11ad33c385c0a86",
-            "dirty": true,
+            "commit": "e60890816f854e54b73147cdb7f220f1d41f83d0",
+            "dirty": false,
             "cause": null
         },
         "python": "3.13.5",
@@ -27771,25 +27771,25 @@
         }
     ],
     "timings_s": {
-        "placement": 78.09438288095407,
-        "densification": 209.01039372908417,
-        "fiber_audit": 51.02847969799768,
-        "porosity_and_pore_audit": 6.063063165056519,
-        "statistics": 0.04736064001917839
+        "placement": 77.97418339492287,
+        "densification": 208.85851944203023,
+        "fiber_audit": 51.07076213101391,
+        "porosity_and_pore_audit": 6.066114051965997,
+        "statistics": 0.047598157078027725
     },
     "validity": {
         "schema_version": "fps-validity-1",
         "attempt": {
-            "id": "34ebdc2212894f4caa7de07207b12501",
-            "timestamp": "2026-12-09T14:16:14"
+            "id": "fb380f8bbaa4424abd788b56bc3fcbed",
+            "timestamp": "2026-12-09T15:26:40"
         },
         "status": "passed",
         "cause": null,
         "stage": "decision",
         "exit_code": 0,
         "fps": {
-            "commit": "0c60415ed3f12d6b6d3c40aaa11ad33c385c0a86",
-            "dirty": true,
+            "commit": "e60890816f854e54b73147cdb7f220f1d41f83d0",
+            "dirty": false,
             "cause": null
         },
         "seed": 7,
@@ -27891,7 +27891,7 @@
         },
         "n_fibers": 155,
         "fibers_sha256": "78fee3a60d22193d11f4d610282ab2a9ed27a25e0ba274ebb3fea8072ecc07c0",
-        "audited_geometry_sha256": "05b1082e0368d273e371898a104c9d319a00a6f95fb045a0f22c1861d0b5edb2",
+        "audited_geometry_sha256": "ad92890e098d8650b1228275d95eb8c656255dc7d8ec20e47525814cd5daa57a",
         "audited_geometry": {
             "rule_version": "fps-audited-geometry-2",
             "fibers_sha256": "78fee3a60d22193d11f4d610282ab2a9ed27a25e0ba274ebb3fea8072ecc07c0",
@@ -27909,7 +27909,7 @@
                 "samples": "t = j/k on every span plus the last point, k = max(4, ceil(max spacing / (0.45 r)))",
                 "cad_path": "the same spline, one exact cubic Bezier edge per span (geometry.spline.bezier_spans)"
             },
-            "fps_commit": "0c60415ed3f12d6b6d3c40aaa11ad33c385c0a86"
+            "fps_commit": "e60890816f854e54b73147cdb7f220f1d41f83d0"
         },
         "hash_cause": null,
         "method": "segment-to-segment distance between the sampled centerlines (validation/audit_distance.py), in double precision: minimum of the four endpoint-to-segment distances and of the interior candidate; interior candidate from n = d1 x d2 (line distance |r.n|/|n|) when |n|^2 > 1e-4 a e, otherwise golden-section search of the convex function dist(P(s), segment) down to |ds| <= 1e-14; minimised over every periodic image that can hold the minimum, and between the parts of a fiber at least pi r apart along the arc (zero shift); clearance = distance - (r_i + delta_i) - (r_j + delta_j), delta the bound h^2/8 max|C''| of the spline-to-sample distance (validation/audit_spline.py). Curvature: certified bound on 64 sub-intervals per span, kappa r < 1 required. Numerical qualification of the distance kernel by the V1/V2 tests against an exact rational oracle (|d - d_ref| <= 1e-12 max segment length on the tested cases); not a certified floating-point bound",

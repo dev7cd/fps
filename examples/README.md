@@ -1,7 +1,9 @@
 # Example RVEs
 
 Parametric records of the two example RVEs of the SoftwareX article, generated
-with FPS v7.1 on a laptop (Intel Core i5-1335U, 12 threads, Python 3.13).
+with FPS 7.1.0.dev0 (commit e608908) on a laptop (Intel Core i5-1335U, 12 threads,
+Python 3.13). Both pass the audits and the export checks; on this laptop the dense
+RVE takes 5.7 min to generate and 11.5 min to export with its periodic mesh.
 
 | File | Command | Content |
 |------|---------|---------|
