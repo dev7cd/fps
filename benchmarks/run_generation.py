@@ -27,6 +27,13 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from benchmarks.machine import machine_record  # noqa: E402
+from geometry import spline as cr_spline  # noqa: E402
+
+
+def spline_length(control_points, radius):
+    """Arc length of the spline centerline (the fiber length used for L/D)."""
+    cp = np.ascontiguousarray(control_points, dtype=np.float64)
+    return float(cr_spline.arc_lengths(cp, cr_spline.samples_per_span(cp, float(radius)))[-1])
 
 # Fixed geometry of the benchmark (code units: the cell is the unit cube)
 BASE = ['--dims', '1', '1', '1', '--radius', '0.02', '--no_mesh', '--res_fft', '64', '--no_spatial_stats']
@@ -55,8 +62,7 @@ def run_one(out, vf, seed, timeout):
         rec = json.loads(rec_path.read_text())
         t = rec.get('timings_s', {})
         fibers = rec['microstructure_data']
-        lengths = [float(np.sum(np.linalg.norm(np.diff(np.asarray(f['control_points']), axis=0), axis=1)))
-                   for f in fibers]
+        lengths = [spline_length(f['control_points'], f['radius']) for f in fibers]
         diam = 2 * float(np.median([f['radius'] for f in fibers]))
         row.update(reached_vf=rec['computed_statistics']['volume_fraction_real'], n_fibers=len(fibers),
                    placement_vf=float(stall.group(1)) if stall else None,

@@ -30,6 +30,7 @@ from cli import build_parser, config_from_args, EXPORT_ARGUMENTS
 from core.fiber import Fiber
 from core.void import Void
 from validation import geometric_audit
+from geometry import spline as cr_spline
 
 logger = logging.getLogger("RVE_Regenerate")
 
@@ -108,6 +109,13 @@ def check_same_geometry(record, fibers):
     @param fibers Rebuilt fibers.
     @return str The hash of the audited geometry.
     """
+    interp = ((record.get("validity") or {}).get("audited_geometry") or {}).get("interpolation") or {}
+    rule = interp.get("rule", "fps-centerline-1")
+    if rule != cr_spline.CENTERLINE_RULE:
+        raise RecordError(f"the record was written with centerline rule {rule!r} (FPS 7.0.x samples the spline "
+                          f"differently and does not bound its curvature); this version uses "
+                          f"{cr_spline.CENTERLINE_RULE!r}. Regenerate it with the FPS version recorded in "
+                          f"software.version.")
     stored_data = record["microstructure_data"]
     sha = geometric_audit.fibers_sha256(stored_data)
     stored = (record.get("validity") or {}).get("fibers_sha256")
@@ -185,6 +193,9 @@ def main(argv=None):
     logger.info(f"=== REGENERATION from {record_path}: {len(fibers)} fibers, {len(voids)} pore objects, "
                 f"seed {config.seed}, geometry sha256 {sha[:12]}... ===")
     logger.info(f"Output prefix: {config.output_prefix}")
+    # The window position was chosen at generation; the record keeps it (the geometry is not moved here)
+    config.cad_window = {k: v for k, v in (record.get("computed_statistics", {}).get("cad_window") or {}).items()
+                         if k not in ("score", "edge_score")} or None
     fps_main.finalize(config, fibers, t_start, args=args, voids=voids)
 
 

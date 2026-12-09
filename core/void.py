@@ -45,7 +45,7 @@ class Void:
         if pts is None or len(pts) < 2:
             return False
 
-        threshold_sq = (self.radius + fiber.radius) ** 2
+        threshold_sq = (self.radius + getattr(fiber, "envelope_radius", fiber.radius)) ** 2
 
         for i in range(len(pts) - 1):
             a = pts[i]

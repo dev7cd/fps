@@ -33,6 +33,19 @@ def _point_polyline_distance(p: np.ndarray, line: np.ndarray) -> float:
     q = a + t[:, None] * ab
     return float(np.sqrt(np.min(np.einsum('ij,ij->i', q - p, q - p))))
 
+def void_gap(config) -> float:
+    """!
+    @brief Smallest gap between a pore and a fiber, another pore or a cell face.
+    @details config.void_gap when given, otherwise the cushion the densifier leaves between
+    fibers (densifier_margin * fiber_radius). Two surfaces closer than the sag of the surface
+    triangles cannot be meshed; the default keeps pores as far apart as the fibers.
+    """
+    gap = getattr(config, 'void_gap', None)
+    if gap is None:
+        gap = getattr(config, 'densifier_margin', 0.0) * config.fiber_radius
+    return float(gap)
+
+
 class PorosityGenerator:
     """!
     @class PorosityGenerator
@@ -49,6 +62,7 @@ class PorosityGenerator:
         self.config = config
         self.rng = np.random.default_rng(config.seed)
         self.box_dims = np.array(config.box_dims)
+        self.gap = void_gap(config)
 
     def generate_voids(self, existing_fibers: List[Fiber]) -> List[Void]:
         """!
@@ -67,7 +81,7 @@ class PorosityGenerator:
         voids: List[Void] = []
         void_id_counter = 0
 
-        logger.info(f"Porosity generation: target {target_vf*100:.1f}% ({target_vol:.4e} m3)")
+        logger.info(f"Porosity generation: target {target_vf*100:.1f}% ({target_vol:.4e} m3), gap {self.gap:.3e}")
 
         # Configuration
         mean_r = self.config.void_radius_mean
@@ -78,7 +92,7 @@ class PorosityGenerator:
         for fib in existing_fibers:
             # Use the fiber centerline directly
             centerline = fib.centerline
-            radius = fib.radius
+            radius = fib.envelope_radius  # spline tube, not only its samples
 
             # Compute BBox for optimisation
             min_pt = np.min(centerline, axis=0) - radius
@@ -109,8 +123,12 @@ class PorosityGenerator:
 
             radius = max(radius, mean_r * 0.2)  # Lower bound
 
-            # 2. Position generation
-            center = self.rng.uniform(radius, self.box_dims - radius)
+            # 2. Position generation: the pore stays inside the cell, at least `gap` from every face
+            # (a pore nearly tangent to a face leaves a matrix film thinner than any mesh element)
+            if np.any(self.box_dims - 2 * (radius + self.gap) <= 0):
+                consecutive_failures += 1
+                continue
+            center = self.rng.uniform(radius + self.gap, self.box_dims - radius - self.gap)
 
             # 3. Optimised periodicity handling
             candidates = self._create_periodic_images_fast(center, radius, void_id_counter)
@@ -225,8 +243,8 @@ class PorosityGenerator:
         diff = cand_centers[:, np.newaxis, :] - exist_centers[np.newaxis, :, :]
         dists_sq = np.sum(diff * diff, axis=2)  # (M, N)
 
-        # Collision thresholds (r1 + r2)^2
-        radii_sum = cand_radii[:, np.newaxis] + exist_radii[np.newaxis, :]  # (M, N)
+        # Collision thresholds (r1 + r2 + gap)^2
+        radii_sum = cand_radii[:, np.newaxis] + exist_radii[np.newaxis, :] + self.gap  # (M, N)
         thresholds = radii_sum * radii_sum  # (M, N)
 
         # Check: no collision
@@ -238,7 +256,7 @@ class PorosityGenerator:
         @details Root fibers extend beyond the cell; a pore near one face can meet the image of a fiber
         that crosses the opposite face. Every shift k (in whole periods) for which the fiber box
         translated by k can reach the pore is tested with the exact point-to-segment distance from the
-        pore centre to the sampled centerline; contact (distance equal to the sum of radii) is allowed.
+        pore centre to the sampled centerline; a gap equal to self.gap is allowed.
         @param candidates List of void images to check.
         @param fiber_data Pre-processed fiber geometric data (centerlines and BBoxes).
         @return True if no collision is detected, False otherwise.
@@ -248,7 +266,7 @@ class PorosityGenerator:
             c = np.asarray(void.center, dtype=float)
             for fib_data in fiber_data:
                 line = fib_data['centerline']
-                reach = void.radius + fib_data['radius']
+                reach = void.radius + fib_data['radius'] + self.gap
                 line_min = fib_data['bbox_min'] + fib_data['radius']
                 line_max = fib_data['bbox_max'] - fib_data['radius']
                 k_min = np.ceil((c - reach - line_max) / L).astype(int)
@@ -283,7 +301,7 @@ class PorosityGenerator:
         fiber_data = []
         for fib in fibers:
             centerline = fib.centerline
-            radius = fib.radius
+            radius = fib.envelope_radius  # spline tube, not only its samples
             min_pt = np.min(centerline, axis=0) - radius
             max_pt = np.max(centerline, axis=0) + radius
             fiber_data.append({

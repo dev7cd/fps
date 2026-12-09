@@ -115,10 +115,18 @@ def check_collision_numba(pts1, pts2, r1, r2, clearance=0.0):
     for i in range(n1):
         Ax = pts1[i, 0];    Ay = pts1[i, 1];    Az = pts1[i, 2]
         Bx = pts1[i+1, 0];  By = pts1[i+1, 1];  Bz = pts1[i+1, 2]
+        lo0 = min(Ax, Bx); hi0 = max(Ax, Bx)
+        lo1 = min(Ay, By); hi1 = max(Ay, By)
+        lo2 = min(Az, Bz); hi2 = max(Az, Bz)
 
         for j in range(n2):
             Cx = pts2[j, 0];    Cy = pts2[j, 1];    Cz = pts2[j, 2]
             Dx = pts2[j+1, 0];  Dy = pts2[j+1, 1];  Dz = pts2[j+1, 2]
+            g0 = _interval_gap(lo0, hi0, min(Cx, Dx), max(Cx, Dx))
+            g1 = _interval_gap(lo1, hi1, min(Cy, Dy), max(Cy, Dy))
+            g2 = _interval_gap(lo2, hi2, min(Cz, Dz), max(Cz, Dz))
+            if g0 * g0 + g1 * g1 + g2 * g2 >= threshold_sq:
+                continue
 
             d_sq = _segment_segment_dist_sq(
                 Ax, Ay, Az, Bx, By, Bz,
@@ -412,10 +420,20 @@ def closest_approach_periodic(pts1, pts2, dims, skip_zero_shift=False, cutoff=1e
                 for i in range(n1):
                     Ax = pts1[i, 0];    Ay = pts1[i, 1];    Az = pts1[i, 2]
                     Bx = pts1[i+1, 0];  By = pts1[i+1, 1];  Bz = pts1[i+1, 2]
+                    lo0 = min(Ax, Bx); hi0 = max(Ax, Bx)
+                    lo1 = min(Ay, By); hi1 = max(Ay, By)
+                    lo2 = min(Az, Bz); hi2 = max(Az, Bz)
 
                     for j in range(n2):
                         Cx = pts2[j, 0] + sx;    Cy = pts2[j, 1] + sy;    Cz = pts2[j, 2] + sz
                         Dx = pts2[j+1, 0] + sx;  Dy = pts2[j+1, 1] + sy;  Dz = pts2[j+1, 2] + sz
+                        # Box test: a pair of segments whose boxes are farther apart than the
+                        # current best cannot improve it (never changes the result)
+                        g0 = _interval_gap(lo0, hi0, min(Cx, Dx), max(Cx, Dx))
+                        g1 = _interval_gap(lo1, hi1, min(Cy, Dy), max(Cy, Dy))
+                        g2 = _interval_gap(lo2, hi2, min(Cz, Dz), max(Cz, Dz))
+                        if g0 * g0 + g1 * g1 + g2 * g2 >= min_sq:
+                            continue
 
                         d_sq, s, t = _segment_segment_closest(
                             Ax, Ay, Az, Bx, By, Bz,
@@ -445,4 +463,64 @@ def closest_approach_periodic(pts1, pts2, dims, skip_zero_shift=False, cutoff=1e
     else:
         ux = 0.0; uy = 0.0; uz = 0.0
 
+    return d, best_i + best_s, best_j + best_t, ux, uy, uz
+
+
+@njit(cache=True)
+def self_closest_approach(pts, arc, window, first_seg=0, cutoff=1e18):
+    """!
+    @brief Closest approach between distant parts of one polyline (untranslated fiber).
+    @details Only the segment pairs (i, j), i < j, j >= first_seg, whose arc-length separation
+    arc[j] - arc[i + 1] is at least `window` are examined. With window = pi * radius and a radius
+    of curvature above the radius everywhere, the neighbouring pairs left out cannot bring the
+    tube into contact with itself (Schur's comparison theorem), so a fiber whose examined pairs
+    all stay at least 2 * radius apart does not meet itself.
+    @param pts np.ndarray Centerline samples (N, 3).
+    @param arc np.ndarray Arc length at each sample (N,), increasing.
+    @param window float Arc-length separation below which pairs are skipped.
+    @param first_seg int Only segments j >= first_seg are tested against earlier ones (the walk
+           passes the first new segment; the densifier passes 0).
+    @param cutoff float Distances at or above it are not reported.
+    @return tuple (d, u1, u2, ux, uy, uz) as closest_approach_periodic; d = cutoff if no pair is
+            closer.
+    """
+    n = len(pts) - 1
+    min_sq = cutoff * cutoff
+    best_i = -1; best_j = -1
+    best_s = 0.0; best_t = 0.0
+    start = first_seg if first_seg > 1 else 1
+    for j in range(start, n):
+        Cx = pts[j, 0];    Cy = pts[j, 1];    Cz = pts[j, 2]
+        Dx = pts[j+1, 0];  Dy = pts[j+1, 1];  Dz = pts[j+1, 2]
+        clo0 = min(Cx, Dx); chi0 = max(Cx, Dx)
+        clo1 = min(Cy, Dy); chi1 = max(Cy, Dy)
+        clo2 = min(Cz, Dz); chi2 = max(Cz, Dz)
+        for i in range(0, j):
+            if arc[j] - arc[i + 1] < window:
+                break
+            g0 = _interval_gap(min(pts[i, 0], pts[i+1, 0]), max(pts[i, 0], pts[i+1, 0]), clo0, chi0)
+            g1 = _interval_gap(min(pts[i, 1], pts[i+1, 1]), max(pts[i, 1], pts[i+1, 1]), clo1, chi1)
+            g2 = _interval_gap(min(pts[i, 2], pts[i+1, 2]), max(pts[i, 2], pts[i+1, 2]), clo2, chi2)
+            if g0 * g0 + g1 * g1 + g2 * g2 >= min_sq:
+                continue
+            d_sq, s, t = _segment_segment_closest(
+                pts[i, 0], pts[i, 1], pts[i, 2], pts[i+1, 0], pts[i+1, 1], pts[i+1, 2],
+                Cx, Cy, Cz, Dx, Dy, Dz)
+            if d_sq < min_sq:
+                min_sq = d_sq
+                best_i = i; best_j = j
+                best_s = s; best_t = t
+    if best_i < 0:
+        return cutoff, 0.0, 0.0, 0.0, 0.0, 0.0
+    p1x = pts[best_i, 0] + best_s * (pts[best_i+1, 0] - pts[best_i, 0])
+    p1y = pts[best_i, 1] + best_s * (pts[best_i+1, 1] - pts[best_i, 1])
+    p1z = pts[best_i, 2] + best_s * (pts[best_i+1, 2] - pts[best_i, 2])
+    p2x = pts[best_j, 0] + best_t * (pts[best_j+1, 0] - pts[best_j, 0])
+    p2y = pts[best_j, 1] + best_t * (pts[best_j+1, 1] - pts[best_j, 1])
+    p2z = pts[best_j, 2] + best_t * (pts[best_j+1, 2] - pts[best_j, 2])
+    d = np.sqrt(min_sq)
+    if d > 1e-12:
+        ux = (p1x - p2x) / d; uy = (p1y - p2y) / d; uz = (p1z - p2z) / d
+    else:
+        ux = 0.0; uy = 0.0; uz = 0.0
     return d, best_i + best_s, best_j + best_t, ux, uy, uz

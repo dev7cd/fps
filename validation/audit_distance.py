@@ -236,3 +236,27 @@ def periodic_polyline_distance(p1, p2, Lx, Ly, Lz, same_fiber):
                     bi = i
                     bj = j
     return best, bk[0], bk[1], bk[2], bi, bj
+
+
+@njit(cache=True)
+def self_polyline_distance(p, arc, window):
+    """!
+    @brief Minimum distance between distant parts of one polyline, untranslated.
+    @details Segment pairs (i, j), i < j, are examined when their arc-length separation
+    arc[j] - arc[i + 1] is at least `window`; closer pairs are covered by the curvature check.
+    @return (distance, segment i, segment j); distance = inf if no pair qualifies.
+    """
+    best = math.inf
+    bi = -1
+    bj = -1
+    for j in range(1, p.shape[0] - 1):
+        for i in range(0, j):
+            if arc[j] - arc[i + 1] < window:
+                break
+            d = segment_segment_distance(p[i, 0], p[i, 1], p[i, 2], p[i + 1, 0], p[i + 1, 1], p[i + 1, 2],
+                                         p[j, 0], p[j, 1], p[j, 2], p[j + 1, 0], p[j + 1, 1], p[j + 1, 2])
+            if d < best:
+                best = d
+                bi = i
+                bj = j
+    return best, bi, bj

@@ -33,6 +33,18 @@ class TopologyValidator:
         """
         self.dims = np.array(box_dims, dtype=float)  ##< Domain dimensions (Lx, Ly, Lz).
 
+    def _periodic_box_gap(self, box_a, box_b) -> float:
+        """Lower bound of the distance between two point sets from their boxes, over every whole-period shift."""
+        g2 = 0.0
+        for a in range(3):
+            L = self.dims[a]
+            a0, a1 = box_a[0][a], box_a[1][a]
+            b0, b1 = box_b[0][a], box_b[1][a]
+            k = np.floor((a1 - b0) / L)           # largest shift with b0 + k L <= a1
+            gap = max(min(a0 - (b1 + k * L), (b0 + (k + 1) * L) - a1), 0.0)
+            g2 += gap * gap
+        return float(np.sqrt(g2))
+
     def check_clearance(self, fibers: List) -> float:
         """!
         @brief Calculates the exact minimum clearance (empty space) between all fiber pairs.
@@ -47,9 +59,11 @@ class TopologyValidator:
         min_gap = float('inf')
         
         n_fibers = len(fibers)
-        logger.info(f"Topological audit on {n_fibers} fibers (segment-to-segment)...")
+        logger.info(f"Gap statistics between sampled centerlines ({n_fibers} fibers; descriptive, the blocking "
+                    f"audit is validation/geometric_audit.py)...")
 
         min_gap_pair = (-1, -1)
+        boxes = [(np.min(f.centerline, axis=0), np.max(f.centerline, axis=0)) for f in fibers]
 
         for i in range(n_fibers):
             pts1 = fibers[i].centerline
@@ -66,6 +80,10 @@ class TopologyValidator:
                 pts2 = fibers[j].centerline
                 r2 = fibers[j].radius
 
+                # Boxes of the sampled centerlines farther apart (over the periodic shifts) than
+                # the best gap so far cannot lower it
+                if self._periodic_box_gap(boxes[i], boxes[j]) - (r1 + r2) >= min_gap:
+                    continue
                 d_center = min_dist_periodic_images_numba(pts1, pts2, self.dims)
 
                 gap = d_center - (r1 + r2)
@@ -75,9 +93,10 @@ class TopologyValidator:
                     min_gap_pair = (fibers[i].id, fibers[j].id)
 
         if min_gap < 0:
-            logger.error(f"AUDIT FAILED: intersection detected ({min_gap:.6f}).")
+            logger.warning(f"Sampled centerlines closer than the sum of radii ({min_gap:.6f}).")
         else:
-            logger.info(f"AUDIT PASSED: minimum gap = {min_gap:.6f} (pair {min_gap_pair})")
+            logger.info(f"Minimum gap between sampled centerlines = {min_gap:.6f} (pair {min_gap_pair}); the audited "
+                        f"spline clearance is smaller by the sampling bounds")
 
         return min_gap
 

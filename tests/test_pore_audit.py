@@ -113,3 +113,41 @@ def test_finalize_refuses_exports_when_restored_pores_overlap(tmp_path):
     rec = json.loads((tmp_path / 'rve_validity.json').read_text())
     assert rec['status'] == 'failed' and rec['stage'] == 'pores'
     assert not (tmp_path / 'rve_parametric.json').exists()
+
+
+def test_pores_closer_than_the_required_gap_fail():
+    voids = [Void(1, np.array([0.4, 0.5, 0.2]), 0.05), Void(2, np.array([0.4, 0.5, 0.3005]), 0.05)]
+    assert ga.audit_pores(straight_fibers(), voids, BOX)['status'] == 'passed'
+    res = ga.audit_pores(straight_fibers(), voids, BOX, required_gap=1e-3)
+    assert res['status'] == 'failed' and 'required gap' in res['cause']
+
+
+def test_pore_nearly_touching_a_face_fails():
+    """A face nearly tangent to a pore (gap or cut cap thinner than the required gap) is refused."""
+    near = [Void(1, np.array([0.4, 0.5, 0.0502]), 0.05)]
+    res = ga.audit_pores(straight_fibers(), near, BOX, required_gap=1e-3)
+    assert res['status'] == 'failed' and res['responsible'] == {'pore': 1, 'axis': 'z'}
+    assert res['min_pore_face_gap'] == pytest.approx(2e-4)
+    clear = [Void(1, np.array([0.4, 0.5, 0.06]), 0.05)]
+    assert ga.audit_pores(straight_fibers(), clear, BOX, required_gap=1e-3)['status'] == 'passed'
+
+
+def test_generated_pores_keep_the_gap():
+    """The generator keeps void_gap to fibers, other pores and faces; the audit confirms it."""
+    cfg = FiberPackingConfig(box_dims=BOX, seed=3, fiber_radius=0.05, fiber_section_type='circular',
+                             section_parameters={}, generate_porosity=True, target_void_fraction=0.03,
+                             void_radius_mean=0.04, void_radius_std=0.01, void_gap=0.01)
+    fibers = straight_fibers()
+    voids = PorosityGenerator(cfg).generate_voids(fibers)
+    res = ga.audit_pores(fibers, voids, BOX, required_gap=0.01)
+    assert res['status'] == 'passed', res['cause']
+    assert min(res['min_pore_pore_gap'], res['min_pore_face_gap']) >= 0.01 - 1e-12
+    assert res['min_pore_fiber_gap'] is None or res['min_pore_fiber_gap'] >= 0.01 - 1e-12
+
+
+def test_default_pore_gap_is_the_fiber_cushion():
+    from generation.porosity_gen import void_gap
+    cfg = FiberPackingConfig(fiber_radius=0.02)
+    assert void_gap(cfg) == pytest.approx(cfg.densifier_margin * 0.02)
+    cfg.void_gap = 0.0
+    assert void_gap(cfg) == 0.0

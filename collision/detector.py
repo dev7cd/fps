@@ -10,7 +10,7 @@ import numpy as np
 from typing import List, Tuple
 from core.grid_structure import SpatialGrid
 from generation.periodicity import PeriodicManager
-from .detector_math import check_collision_numba
+from .detector_math import check_collision_numba, self_closest_approach
 
 class CollisionDetector:
     """!
@@ -56,7 +56,7 @@ class CollisionDetector:
         if not self._bboxes_close(f1.bbox, f2.bbox):
             return False
         return check_collision_numba(f1.centerline, f2.centerline,
-                                     f1.radius, f2.radius, self.min_clearance)
+                                     f1.envelope_radius, f2.envelope_radius, self.min_clearance)
 
     def is_group_valid(self, fiber_group: List) -> bool:
         """!
@@ -64,8 +64,12 @@ class CollisionDetector:
         @param fiber_group List[Fiber] List of fibers to validate (root + periodic ghosts).
         @return bool True if the group is valid, False otherwise.
         """
-        # Internal check: a fiber must not overlap its own periodic images.
-        # The grid queries below exclude parent_id, so this pair is invisible to them.
+        # A fiber must not meet itself: distant parts of the untranslated root first,
+        # then its own periodic images (the grid queries below exclude parent_id, so
+        # these pairs are invisible to them).
+        for fa in fiber_group:
+            if not fa.is_ghost and self.self_contact(fa):
+                return False
         n = len(fiber_group)
         for a in range(n):
             fa = fiber_group[a]
@@ -80,6 +84,17 @@ class CollisionDetector:
                 if self.check_collision_fine(fiber, nb):
                     return False
         return True
+
+    def self_contact(self, fiber) -> bool:
+        """!
+        @brief Whether distant parts of the (untranslated) fiber come closer than allowed.
+        @details Pairs closer than pi * radius along the arc are left to the curvature limit.
+        @param fiber Fiber The fiber to test.
+        @return bool True if the fiber meets itself (clearance included).
+        """
+        required = 2.0 * fiber.envelope_radius + self.min_clearance
+        d = self_closest_approach(fiber.centerline, fiber.arc, np.pi * fiber.radius, 0, required)[0]
+        return d < required
 
     def is_segment_free(self, p1: np.ndarray, p2: np.ndarray, radius: float) -> bool:
         """!
@@ -97,7 +112,7 @@ class CollisionDetector:
         for nb in neighbors:
             if not self._bboxes_close(probe_bbox, nb.bbox):
                 continue
-            if check_collision_numba(seg_points, nb.centerline, radius, nb.radius,
+            if check_collision_numba(seg_points, nb.centerline, radius, nb.envelope_radius,
                                      self.min_clearance):
                 return False
         return True
@@ -119,7 +134,7 @@ class CollisionDetector:
         for nb in neighbors:
             if not self._bboxes_close(probe_bbox, nb.bbox):
                 continue
-            if check_collision_numba(pt_arr, nb.centerline, radius, nb.radius,
+            if check_collision_numba(pt_arr, nb.centerline, radius, nb.envelope_radius,
                                      self.min_clearance):
                 return False
         return True
@@ -179,7 +194,7 @@ class CollisionDetector:
             for nb in neighbors:
                 if not self._bboxes_close(ghost_bbox, nb.bbox):
                     continue
-                if check_collision_numba(ghost_points, nb.centerline, fiber.radius, nb.radius,
+                if check_collision_numba(ghost_points, nb.centerline, fiber.envelope_radius, nb.envelope_radius,
                                          self.min_clearance):
                     return False
         return True

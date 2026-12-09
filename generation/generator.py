@@ -12,6 +12,8 @@ import logging
 import copy
 from typing import Optional, List, Tuple
 from core.fiber import Fiber
+from geometry import spline as cr_spline
+from collision.detector_math import self_closest_approach
 from generation.periodicity import PeriodicManager
 
 ## @var logger
@@ -56,6 +58,8 @@ class FiberGenerator:
         ## @var bias_strength
         #  @brief Strength of the attraction towards the bias vectors (0.0 to 1.0).
         self.bias_strength = gen_params.get('bias_strength', 0.0)
+        ## Minimum radius of curvature of the centerline, in fiber radii
+        self.min_bend_ratio = float(getattr(config, 'min_bend_ratio', 1.25))
 
         # Debug log to confirm the bias
         if self.bias_vectors:
@@ -98,13 +102,28 @@ class FiberGenerator:
 
             p_next, new_dir = self._propose_next_point(p_cur, current_dir)
 
-            # Collision & self-intersection
-            if not check_collisions or self.detector.is_segment_free(p_cur, p_next, radius):
-                if not self._check_self_collision(p_next, control_points, radius):
-                    control_points.append(p_next)
-                    current_dir = new_dir
-                    n_fail = 0
-                    continue
+            # Collision & self-intersection. A proposal that only bends the spline too much
+            # is retried with half the turning angle (twice) before it counts as a failure.
+            accepted = False
+            for _ in range(3):
+                if check_collisions and not self.detector.is_segment_free(p_cur, p_next, radius):
+                    break
+                if self._check_self_collision(p_next, control_points, radius):
+                    break
+                verdict = self._spline_admissible(control_points, p_next, radius)
+                if verdict == 'ok':
+                    accepted = True
+                    break
+                if verdict != 'curvature':
+                    break
+                new_dir = current_dir + new_dir
+                new_dir /= np.linalg.norm(new_dir)
+                p_next = p_cur + new_dir * self.config.step_length_mean
+            if accepted:
+                control_points.append(p_next)
+                current_dir = new_dir
+                n_fail = 0
+                continue
 
             n_fail += 1
             n_fail_total += 1
@@ -264,6 +283,36 @@ class FiberGenerator:
         else:
             v = self.rng.normal(0, 1, 3)
         return v / np.linalg.norm(v)
+
+    def _spline_admissible(self, control_points, p_next, radius):
+        """!
+        @brief Whether appending p_next keeps the spline centerline admissible.
+        @details Two conditions on the spans that the new point finalises or creates: their
+        radius of curvature (certified bound) stays above min_bend_ratio * radius, and the
+        new part of the fiber stays at least 2 * envelope radius (+ clearance) away from
+        the distant parts of the same fiber.
+        @param control_points list Points accepted so far.
+        @param p_next np.ndarray Proposed point.
+        @param radius float Fiber radius.
+        @return str 'ok', 'curvature' (radius of curvature below the limit) or 'self' (contact
+                with a distant part of the fiber).
+        """
+        n = len(control_points) + 1
+        if n < 3:
+            return 'ok'
+        cp = np.ascontiguousarray(np.vstack(control_points + [p_next]), dtype=np.float64)
+        start = max(0, n - 5)
+        kappa = cr_spline.curvature_bounds(cp[start:], cr_spline.CURVATURE_SUBDIVISIONS)
+        last = kappa[-2:] if start == 0 else kappa[1:][-2:]
+        if np.max(last) * radius * self.min_bend_ratio > 1.0:
+            return 'curvature'
+        k = cr_spline.samples_per_span(cp, radius)
+        pts = cr_spline.sample(cp, k)
+        arc = cr_spline.arc_lengths(cp, k)
+        required = 2.0 * (radius + cr_spline.deviation_bound(cp, k)) + self.detector.min_clearance
+        first_seg = max(0, (n - 3) * k)
+        d = self_closest_approach(pts, arc, np.pi * radius, first_seg, required)[0]
+        return 'ok' if d >= required else 'self'
 
     def _check_self_collision(self, p_next, control_points, radius):
         """!

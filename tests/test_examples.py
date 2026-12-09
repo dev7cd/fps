@@ -19,7 +19,7 @@ EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
 
 CASES = [
     ("RVE_05_parametric.json", 26, 0),
-    ("RVE_UD_30_parametric.json", 156, 242),
+    ("RVE_UD_30_parametric.json", 155, 236),
 ]
 
 
@@ -57,4 +57,13 @@ def test_a_different_volume_is_refused(monkeypatch):
     record, fibers = rebuild("RVE_05_parametric.json")
     scale_volumes(monkeypatch, 1 + 1e-6)
     with pytest.raises(regenerate.RecordError, match="volume"):
+        regenerate.check_same_geometry(record, fibers)
+
+
+def test_a_record_of_fps_700_is_refused_explicitly():
+    """FPS 7.0.x sampled the spline differently and did not bound its curvature: its records do not
+    describe the geometry this version would rebuild, and regenerate.py says so."""
+    record, fibers = rebuild("RVE_05_parametric.json")
+    del record["validity"]["audited_geometry"]["interpolation"]["rule"]
+    with pytest.raises(regenerate.RecordError, match="centerline rule 'fps-centerline-1'"):
         regenerate.check_same_geometry(record, fibers)

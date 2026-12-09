@@ -28,6 +28,7 @@ class FiberPackingConfig:
     # --- 2. FIBER GEOMETRY ---
     fiber_radius: Optional[float] = None   ##< Collision radius (circular envelope for collisions)
     min_clearance: float = 0.0             ##< Minimum inter-fiber clearance (contact tolerance)
+    min_bend_ratio: float = 1.25           ##< Minimum radius of curvature of the centerline, in fiber radii (> 1)
     fiber_section_type: str = 'superelliptical' ##< Section type: 'circular' or 'superelliptical'
 
     ## Real section parameters (for GMSH/Voxelizer export)
@@ -75,6 +76,8 @@ class FiberPackingConfig:
     target_void_fraction: float = 0.01   ##< Target porosity volume fraction
     void_radius_mean: float = 0.01       ##< Mean bubble radius
     void_radius_std: float = 0.002       ##< Standard deviation of the bubble radius
+    void_gap: Optional[float] = None     ##< Smallest gap between a pore and a fiber, another pore or a cell face
+                                         ##< (None: densifier_margin * fiber_radius, the fiber cushion)
 
     # --- 6. VALIDATION AND STATISTICS ---
     compute_spatial_stats: bool = True     ##< Compute NND, Ripley K, g(r), Voronoi
@@ -87,7 +90,8 @@ class FiberPackingConfig:
     export_abaqus: bool = False            ##< Export the voxel grid to an Abaqus input file (.inp)
     abaqus_resolution: Optional[int] = None  ##< Voxels per axis of the Abaqus export (None: FFT grid)
     abaqus_periodic: bool = True           ##< Write the periodic equations in the Abaqus export
-    mesh_curvature_resolution: int = 20    ##< Number of segments to discretise the section
+    mesh_curvature_resolution: int = 20    ##< Mesh elements around the circumference of a fiber at the interfaces
+    mesh_threads: int = 0                  ##< Threads of the Gmsh 3D mesher (0: every core)
     voxel_resolution: int = 256            ##< Grid resolution for FFT export (NxNxN)
     output_prefix: str = "RVE_Sample_60"   ##< Output file prefix
 

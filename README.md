@@ -186,6 +186,7 @@ only, and regenerate the mesh later (see [Reproducibility](#reproducibility)).
 | `--sec_minor` | float | 0.015 | Reserved for super-elliptical sections (not used in v7) |
 | `--sec_n` | float | 2.5 | Super-ellipse exponent (reserved, see `--section`) |
 | `--clearance` | float | 0.0 | Minimum inter-fiber clearance requested by the final audit; 0 allows contact |
+| `--min_bend_ratio` | float | 1.25 | Minimum radius of curvature of the centerline, in fiber radii (> 1); enforced during generation and densification |
 
 ### 3. Trajectory and orientation
 
@@ -222,6 +223,7 @@ only, and regenerate the mesh later (see [Reproducibility](#reproducibility)).
 | `--void_vf` | float | 0.01 | Target pore volume fraction |
 | `--void_mean` | float | 0.01 | Mean pore radius |
 | `--void_std` | float | 0.002 | Pore radius standard deviation |
+| `--void_gap` | float | 0.02 × radius | Smallest gap between a pore and a fiber, another pore or a cell face (checked by the pore audit) |
 
 ### 6. Exports
 
@@ -229,7 +231,9 @@ only, and regenerate the mesh later (see [Reproducibility](#reproducibility)).
 |-----------|------|--------|-------------|
 | `--output` | str | RVE_Result | Output file prefix |
 | `--no_mesh` | flag | off | Disable Gmsh export |
-| `--res_mesh` | int | 20 | Mesh curvature resolution |
+| `--mesh` | flag | on | Enable the Gmsh export; with `regenerate.py`, re-enables it for a record written with `--no_mesh` |
+| `--res_mesh` | int | 20 | Mesh elements around the circumference of a fiber at the interfaces |
+| `--mesh_threads` | int | 0 | Threads of the Gmsh 3D mesher (0: every core) |
 | `--res_fft` | int | 128 | Voxel grid resolution (NxNxN) |
 | `--periodic_mesh` | flag | off | Periodic mesh (identical nodes on opposite faces) |
 | `--no_adaptive_mesh` | flag | off | Disable Distance+Threshold adaptive refinement |
@@ -287,25 +291,50 @@ Abaqus. At 128 voxels per axis:
 After optimisation, `main.py` audits the fibers transmitted to the exports, before
 porosity, statistics and any export; once the pores are generated, a second
 blocking audit checks them (see below). Only `passed` allows the exports; `failed`
-(envelope intersection or clearance below `--clearance`) and `undetermined`
-(unusable input, domain not covered, audit error) write `{prefix}_validity.json`
-and exit with code 1, leaving earlier exports of the same prefix untouched.
+and `undetermined` (unusable input, domain not covered, audit error) write
+`{prefix}_validity.json`, log the ten closest pairs and exit with code 1, leaving
+earlier exports of the same prefix untouched. `failed` has four causes:
+intersection of two fibers (or of a fiber with one of its periodic images),
+clearance below `--clearance`, a fiber meeting itself, and a radius of curvature
+that does not exceed the fiber radius (the swept tube would fold).
 
-Scope of `passed`: a sufficient condition for the tubes of the sampled centerline
-(the 100-point polyline rasterised by the voxelizer) to be disjoint, for the
-audit kernel `validation/audit_distance.py` qualified by the tests
-`tests/test_audit_*.py`. Not covered: the continuous spline, self-intersections
-of a fiber with itself (zero shift), the separation of fibers in the voxel grid,
-periodic images needing shifts beyond -1/0/+1 (refused) and non-circular sections.
-The record carries the method, the scope, the excluded checks, the measured and
-requested clearances, the responsible pair, the FPS commit and two hashes:
-`fibers_sha256` (canonical `microstructure_data`) and `audited_geometry_sha256`
-(geometry, box, section and interpolation convention, FPS commit).
+**What is audited.** The solid of each fiber is the tube of radius r with flat
+ends swept along its centerline, the uniform Catmull–Rom spline through the
+control points (`geometry/spline.py`). The CAD export builds exactly this solid
+(the path is the spline itself, one exact cubic Bezier edge per span). The audit examines the spline
+through its samples (k per span, chords below 0.45 r) and subtracts from every
+distance a rigorous bound delta of the spline-to-sample distance
+(h²/8 max|C''| per sampling interval), recomputed by the audit with its own code
+(`validation/audit_spline.py`). The reported clearance,
+distance − (r_i + delta_i) − (r_j + delta_j), is therefore a lower bound of the gap
+between the spline tubes. Three checks are made:
+
+- every pair of fibers over every periodic image that can hold the minimum, and
+  every fiber against its own non-zero images;
+- every fiber against its own distant parts (segment pairs at least πr apart
+  along the arc), which detects a fiber looping back onto itself;
+- a certified upper bound of the curvature on 64 sub-intervals per span, which
+  must stay below 1/r.
+
+The last two checks together make the tube embedded, which is also the
+condition for its volume to be πr² times the arc length (Pappus' theorem), the
+value written to the records. Generation and densification keep the radius of
+curvature above `--min_bend_ratio` × r (default 1.25), so the audit has a
+margin.
+
+Not covered: the separation of fibers in the voxel grid, periodic images needing
+shifts beyond -1/0/+1 (refused) and non-circular sections. The record carries
+the method, the scope, the excluded checks, the measured and requested
+clearances, the ten closest pairs with their kind, the smallest radius of
+curvature, the FPS commit and two hashes: `fibers_sha256` (canonical
+`microstructure_data`) and `audited_geometry_sha256` (geometry, box, section,
+centerline rule, FPS commit).
 
 **Pore audit.** Every pore must be disjoint from every other pore (minimum-image
 centre distance) and from every fiber, periodic images of the fiber included
 (exact point-to-segment distance from the pore centre to the sampled
-centerline, over every shift whose fiber box can reach the pore). The result is
+centerline, minus the spline-to-sample bound, over every shift whose fiber box
+can reach the pore). The result is
 stored under `pores` in the validity record; a failure stops the run before any
 export. The audit does not call the porosity generator's own test.
 
@@ -384,11 +413,14 @@ Random Sequential Adsorption (`--porosity`):
 
 - Pore radii drawn from a truncated normal law (`--void_mean`, `--void_std`),
   with adaptive radius shrinking after repeated rejections.
-- **Mutual non-overlap** is enforced on both sides: pore–pore checks
-  (vectorised) *and* pore–fiber checks (exact point-to-segment distance to the
-  fiber centerline, against every periodic image of the fiber that can reach
-  the pore), then verified by the blocking pore audit.
-- Pores are periodic (their own ghost images), consistently with the fibers.
+- **Mutual non-overlap with a gap** (`--void_gap`, default 0.02 × fiber radius)
+  is enforced on both sides: pore–pore checks (vectorised) *and* pore–fiber checks
+  (exact point-to-segment distance to the fiber centerline, against every
+  periodic image of the fiber that can reach the pore). Each pore also stays at
+  least this gap away from the cell faces. The blocking pore audit then checks all
+  of it.
+- Pores lie entirely inside the cell: none crosses a face, so the pore phase needs no
+  periodic image (the audit and the exports still accept pores that do).
 - The result is a three-phase RVE (matrix / fiber / pore) exported as voxel tags
   **0 / 128 / 255** (uint8), directly usable for FFT and FE homogenisation of
   porous fiber-reinforced composites.
@@ -428,11 +460,19 @@ Anisotropic decomposition via principal component analysis:
 
 CAD + finite-element mesh generation:
 
-- Pipe extrusion (section swept along the spline centerline).
-- Boolean fragmentation (OpenCASCADE) for interfaces.
+- Pipe extrusion: the section is swept along the spline centerline itself, written as a chain
+  of exact cubic Bezier edges (one per span).
+- Boolean fragmentation (OpenCASCADE, `Geometry.OCCParallel`) for interfaces.
+- Cell window: before the audit, every fiber is translated by the same vector (modulo the cell)
+  so that no tube, and no flat fiber end, nearly touches a face or an edge of the cell (`generation/window.py`, stored under
+  `cad_window` in the record). This leaves the periodic medium unchanged and avoids the
+  slivers that make the tetrahedral mesher fail.
 - Adaptive size fields (Distance + Threshold around interfaces).
-- Optional periodic mesh (identical nodes on opposite faces via `setPeriodic`).
-- 3D algorithm: HXT (parallel).
+- Optional periodic mesh (identical nodes on opposite faces via `setPeriodic`), checked node by
+  node in `{prefix}_export_check.json`.
+- 3D algorithm: HXT (parallel), with one retry by the Delaunay mesher if HXT fails.
+- The export check also records the time spent on each stage and the quality of the
+  tetrahedra (minimum SICN and gamma per physical group).
 
 ## Graphical interface
 

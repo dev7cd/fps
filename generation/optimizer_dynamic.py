@@ -21,7 +21,8 @@ import logging
 from typing import List, Tuple
 
 from generation.periodicity import PeriodicManager
-from collision.detector_math import closest_approach_periodic
+from collision.detector_math import closest_approach_periodic, self_closest_approach
+from geometry import spline as cr_spline
 
 ## @var logger
 #  @brief Logger for the dynamic optimisation module.
@@ -63,6 +64,10 @@ class DynamicOptimizer:
         ## @var clearance
         #  @brief Minimum empty gap required between two fiber surfaces.
         self.clearance = getattr(detector, 'min_clearance', 0.0)
+        ## Curvature limit of the centerline (1 / (min_bend_ratio * radius))
+        self.min_bend_ratio = float(getattr(config, 'min_bend_ratio', 1.25))
+        ## Indices of the fibers whose curvature could not be brought under the limit
+        self._bent = set()
 
     # ------------------------------------------------------------------
     # Main cycle
@@ -213,11 +218,21 @@ class DynamicOptimizer:
         dirty = set(range(len(fibers)))
 
         resolved = False
+        self._bent = {i for i, f in enumerate(fibers) if not self._curvature_ok(f.control_points, f.radius)}
         for sweep in range(max_sweeps):
             contacts = self._collect_contacts(fibers, margin, cache, dirty)
-            if not contacts:
+            if not contacts and not self._bent:
                 resolved = True
                 break
+            if not contacts:
+                # Only curvature violations are left: straighten those fibers once more.
+                dirty = set()
+                for index in list(self._bent):
+                    if self._restore_chain(fibers[index]):
+                        self._bent.discard(index)
+                    fibers[index].refresh_geometry(with_frames=False)
+                    dirty.add(index)
+                continue
 
             worst = max(c[4] for c in contacts)
             moved = self._apply_pushes(fibers, contacts, damping)
@@ -226,7 +241,10 @@ class DynamicOptimizer:
             # and the Bishop frames are not used by the collision tests.
             for index in moved:
                 fiber = fibers[index]
-                self._restore_chain(fiber)
+                if self._restore_chain(fiber):
+                    self._bent.discard(index)
+                else:
+                    self._bent.add(index)
                 fiber.refresh_geometry(with_frames=False)
 
             # A configuration that stops improving gets a random kick: it is
@@ -258,6 +276,10 @@ class DynamicOptimizer:
         for i, j, _u1, _u2, penetration, _direction in self._collect_contacts(fibers):
             residual[i] = max(residual.get(i, 0.0), penetration)
             residual[j] = max(residual.get(j, 0.0), penetration)
+        # A fiber whose curvature stays above the limit is not admissible either.
+        for i, f in enumerate(fibers):
+            if not self._curvature_ok(f.control_points, f.radius):
+                residual[i] = max(residual.get(i, 0.0), f.radius)
         return (not residual), residual
 
     def _collect_contacts(self, fibers: List, margin: float = 0.0,
@@ -292,13 +314,19 @@ class DynamicOptimizer:
                     continue
 
                 fj = fibers[j]
-                required = fi.radius + fj.radius + self.clearance + margin
+                required = fi.envelope_radius + fj.envelope_radius + self.clearance + margin
                 if i != j and not self._boxes_may_touch(boxes[i], boxes[j]):
                     hit = None
                 else:
                     # i == j measures the fiber against its own periodic images
                     d, u1, u2, ux, uy, uz = closest_approach_periodic(
                         fi.centerline, fj.centerline, self.dims, i == j, required)
+                    if i == j:
+                        # ... and against its own distant parts, untranslated
+                        sd, su1, su2, sux, suy, suz = self_closest_approach(
+                            fi.centerline, fi.arc, np.pi * fi.radius, 0, required)
+                        if sd < d:
+                            d, u1, u2, ux, uy, uz = sd, su1, su2, sux, suy, suz
                     hit = None
                     if d < required:
                         hit = (i, j, u1, u2, required - d, np.array([ux, uy, uz]))
@@ -405,7 +433,7 @@ class DynamicOptimizer:
         pts = fiber.control_points
         n = len(pts)
         if n < 2:
-            return
+            return True
 
         target_step = self.config.step_length_mean
         # Phase 1 advances by exactly one step per control point, so the chain is
@@ -442,7 +470,54 @@ class DynamicOptimizer:
                     midpoint = 0.5 * (pts[k - 1] + pts[k + 1])
                     pts[k] = pts[k] + smoothing * (midpoint - pts[k])
 
+        ok = self._enforce_curvature(pts, fiber.radius)
         fiber.control_points = pts
+        return ok
+
+    def _curvature_ok(self, pts, radius) -> bool:
+        """!
+        @brief Whether the spline radius of curvature (certified bound) is at least min_bend_ratio * radius.
+        """
+        kappa = cr_spline.curvature_bounds(np.ascontiguousarray(pts, dtype=np.float64),
+                                           cr_spline.CURVATURE_SUBDIVISIONS)
+        return bool(np.max(kappa) * radius * self.min_bend_ratio <= 1.0)
+
+    def _enforce_curvature(self, pts, radius, max_passes: int = 60) -> bool:
+        """!
+        @brief Smooths the control points around the spans whose curvature exceeds the limit.
+        @details Each pass moves the end points of every offending span halfway to the midpoint
+        of their neighbours (Laplacian smoothing), which lowers the turning angle there; the
+        fiber straightens locally until the certified curvature bound is below the limit.
+        @param pts np.ndarray Control points, modified in place.
+        @param radius float Fiber radius.
+        @return bool True if the limit holds on exit.
+        """
+        n = len(pts)
+        if n < 3:
+            return True
+        limit = 1.0 / (self.min_bend_ratio * radius)
+        for _ in range(max_passes):
+            kappa = cr_spline.curvature_bounds(np.ascontiguousarray(pts, dtype=np.float64),
+                                               cr_spline.CURVATURE_SUBDIVISIONS)
+            bad = np.nonzero(kappa > limit)[0]
+            if bad.size == 0:
+                return True
+            targets = set()
+            for span in bad:
+                for k in (span - 1, span, span + 1, span + 2):
+                    if 1 <= k <= n - 2:
+                        targets.add(int(k))
+            # Ends: pull the end point towards the extension of the inner segment
+            if bad[0] == 0:
+                pts[0] = pts[0] + 0.5 * ((2 * pts[1] - pts[2]) - pts[0])
+            if bad[-1] == n - 2:
+                pts[-1] = pts[-1] + 0.5 * ((2 * pts[-2] - pts[-3]) - pts[-1])
+            old = pts.copy()
+            for k in sorted(targets):
+                pts[k] = old[k] + 0.5 * (0.5 * (old[k - 1] + old[k + 1]) - old[k])
+        kappa = cr_spline.curvature_bounds(np.ascontiguousarray(pts, dtype=np.float64),
+                                           cr_spline.CURVATURE_SUBDIVISIONS)
+        return bool(np.max(kappa) <= limit)
 
     # ------------------------------------------------------------------
     # Bookkeeping

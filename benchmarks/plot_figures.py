@@ -24,7 +24,7 @@ import matplotlib.ticker  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from geometry.curves import CatmullRomSpline  # noqa: E402
+from geometry import spline as cr_spline  # noqa: E402
 
 INK, INK2, GRID = '#0b0b0b', '#52514e', '#e4e3df'
 BLUE, ORANGE, RED = '#2a78d6', '#eb6834', '#e34948'
@@ -33,6 +33,12 @@ BLUES = ['#86b6ef', '#6da7ec', '#5598e7', '#3987e5', '#2a78d6', '#256abf', '#1c5
 plt.rcParams.update({'font.size': 9, 'axes.edgecolor': INK2, 'axes.labelcolor': INK, 'xtick.color': INK2,
                      'ytick.color': INK2, 'axes.titlesize': 9.5, 'legend.frameon': False,
                      'savefig.bbox': 'tight', 'savefig.dpi': 300})
+
+
+def _centerline(f):
+    """Spline centerline of a fiber record, sampled as FPS samples it."""
+    cp = np.asarray(f['control_points'], dtype=float)
+    return cr_spline.sample(cp, cr_spline.samples_per_span(cp, float(f['radius'])))
 
 
 def _plain_log_y(ax):
@@ -129,7 +135,7 @@ def _box(ax, L):
 def rve(record_path, out):
     rec = json.loads(Path(record_path).read_text())
     L = np.asarray(rec['simulation_parameters']['box_dims'], dtype=float)
-    lines = [CatmullRomSpline.interpolate(np.asarray(f['control_points'], dtype=float), num_points=100)
+    lines = [_centerline(f)
              for f in rec['microstructure_data']]
     pores = {}
     for v in rec.get('voids', []):

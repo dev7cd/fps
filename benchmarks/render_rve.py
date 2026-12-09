@@ -24,17 +24,23 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from geometry.curves import CatmullRomSpline  # noqa: E402
+from geometry import spline as cr_spline  # noqa: E402
 from geometry.frames import compute_bishop_frame  # noqa: E402
 
 PORE_COLOR = '#e34948'
 CELL_COLOR = '#2b2b2b'
 
 
+def _centerline(f):
+    """Spline centerline of a fiber record, sampled as FPS samples it."""
+    cp = np.asarray(f['control_points'], dtype=float)
+    return cr_spline.sample(cp, cr_spline.samples_per_span(cp, float(f['radius'])))
+
+
 def load(record_path):
     rec = json.loads(Path(record_path).read_text())
     L = np.asarray(rec['simulation_parameters']['box_dims'], dtype=float)
-    fibers = [(CatmullRomSpline.interpolate(np.asarray(f['control_points'], dtype=float), num_points=100),
+    fibers = [(_centerline(f),
                float(f['radius'])) for f in rec['microstructure_data']]
     pores = {}
     for v in rec.get('voids', []):

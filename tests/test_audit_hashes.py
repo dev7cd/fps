@@ -7,8 +7,7 @@ Hashes of the validity record (fiche D10, "Regle d'empreinte"), recomputed indep
 fibers_sha256: SHA-256 of microstructure_data as written to the parametric JSON (ids, control
 points, radii, real volumes), sorted keys, separators (',', ':'), list order kept.
 audited_geometry_sha256: SHA-256 of the strict canonical JSON object holding the rule version,
-fibers_sha256, box and unit, circular section, flat ends, interpolation convention, linear-fallback
-fiber ids and FPS commit. Separate changes of points, radii, identifiers and interpolation
+fibers_sha256, box and unit, circular section, flat ends, centerline rule and FPS commit. Separate changes of points, radii, identifiers and interpolation
 convention must change the hashes they cover.
 """
 import hashlib
@@ -37,11 +36,9 @@ def independent_fibers_sha(fs):
 
 
 def independent_geometry_sha(fib_sha, fs, commit, sampling):
-    obj = {'rule_version': 'fps-audited-geometry-1', 'fibers_sha256': fib_sha, 'box': list(BOX),
+    obj = {'rule_version': 'fps-audited-geometry-2', 'fibers_sha256': fib_sha, 'box': list(BOX),
            'length_unit': 'box length unit (code units)', 'section': 'circular', 'end_convention': 'flat',
-           'interpolation': sampling,
-           'linear_fallback_fiber_ids': sorted(int(f.id) for f in fs if len(f.control_points) < 4),
-           'fps_commit': commit}
+           'interpolation': sampling, 'fps_commit': commit}
     canon = json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=True, allow_nan=False)
     return hashlib.sha256(canon.encode('utf-8')).hexdigest()
 
@@ -70,7 +67,7 @@ def test_separate_changes_change_the_hashes(monkeypatch):
         assert rec['fibers_sha256'] != base['fibers_sha256'], name
         assert rec['audited_geometry_sha256'] != base['audited_geometry_sha256'], name
     # Interpolation convention: same fibers, different declared sampling -> only the geometry hash changes.
-    monkeypatch.setattr(ga, 'SAMPLING', dict(ga.SAMPLING, num_points=200))
+    monkeypatch.setattr(ga, 'SAMPLING', dict(ga.SAMPLING, rule='another-rule'))
     other = record(fibers())
     assert other['fibers_sha256'] == base['fibers_sha256']
     assert other['audited_geometry_sha256'] != base['audited_geometry_sha256']

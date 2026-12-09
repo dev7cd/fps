@@ -63,7 +63,7 @@ class SpatialGrid:
         @param fiber Fiber Instance of the Fiber class to index.
         """
         pts = fiber.centerline
-        rad = fiber.radius
+        rad = getattr(fiber, "envelope_radius", fiber.radius)
         pid = fiber.parent_id
 
         if pid not in self.fiber_cells:

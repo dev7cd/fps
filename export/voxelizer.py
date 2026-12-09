@@ -211,7 +211,8 @@ def _raster_fiber_numba(grid, centerline, r_sq, imin, imax, jmin, jmax, kmin, km
     @brief Numba kernel for rasterising a segmented fiber.
     @details Rasterises the tube swept by a disk of radius r kept normal to the
     polyline (flat ends, no hemispherical caps), so that its volume matches
-    Fiber.get_real_volume() = section area * centerline length.
+    Fiber.get_real_volume() = section area * arc length of the spline, up to the
+    sampling bound of the centerline (Fiber.sampling_deviation).
 
     A point is inside when either
     - its projection falls *within* a segment (0 <= b <= 1, not clamped) at a

@@ -1,5 +1,88 @@
 # Changelog
 
+## v7.1.0 (unreleased)
+
+Geometric fidelity of the exported fibers. The audit of v7.0.0 certified the tubes of the
+100-point sampled centerline, whereas the CAD export swept a spline through those points:
+on the example records, that spline lay up to 1.2e-3 away from the audited polyline (three
+times the reported minimum clearance), the true spline up to 3e-3. The radius of curvature
+of the spline could also fall below the fiber radius (0.63 r on the dilute example), so the
+swept tube folded, and one fiber of the dilute example overlapped itself. RVEs generated with
+v7.0.x are not comparable with RVEs generated with v7.1 (records written by v7.0.x are refused
+by `regenerate.py` with an explicit message).
+
+### Correctness
+
+- **One geometry everywhere**: the centerline is the uniform Catmull–Rom spline through the
+  control points (`geometry/spline.py`), sampled at k points per span (chords below 0.45 r).
+  The CAD path is the spline itself (one exact cubic Bezier edge per span). Collision tests,
+  the audit and the pore tests add to the radius a rigorous bound of the spline-to-sample
+  distance, so they cover the spline tube and not only its samples.
+- **Curvature**: the radius of curvature of the spline (certified bound, 64 sub-intervals per
+  span) is kept above `--min_bend_ratio` × r (default 1.25) during the walk and the
+  densification; the audit refuses any fiber whose tube would fold (ratio ≤ 1).
+- **Self-contact**: a fiber may no longer meet its own distant parts (zero shift). The walk,
+  the group validity test and the densification check it; the audit adds it to the clearance.
+- Fiber volume = section area × arc length of the spline (Gauss–Legendre quadrature), exact
+  for the embedded tube (Pappus' theorem).
+- **Pores** keep a gap of at least `--void_gap` (default 0.02 r, the cushion the densifier
+  leaves between fibers) from every fiber, every other pore and every cell face. The pore
+  audit enforces it. v7.0.0 let pores touch fibers (gaps down to 7e-6 on the dense example),
+  which is thinner than the sag of any surface triangle, so those RVEs could not be meshed.
+- With `--no_optimize`, the fibers are now brought back into the cell before the audit (they
+  were left where the walk ended, and the audit could refuse the RVE with F05).
+
+### Meshing (Gmsh)
+
+- The tube of a fiber is swept along a chain of exact Bezier edges, one per span, with
+  `Geometry.OCCParallel`. Each tube is cut by the cell as soon as it is built, in small scratch
+  models moved to the main model through BREP files, so the global fragmentation only sees the
+  pieces inside the cell. On the dilute example, building the tubes and fragmenting now take
+  17 s; with v7.0.0 the fragmentation did not finish within 45 min.
+- `--res_mesh` had no effect (the size at the interfaces was fixed at r/6). It now sets the number
+  of elements around the circumference of a fiber (default 20). `--mesh_threads` sets the
+  threads of the 3D mesher (default: every core). On a 12-thread laptop, the whole run of the
+  dilute example, mesh included, takes 2 min 45 s. The dense example of the article (155 fibers,
+  236 pores) gets its periodic mesh in 11.5 min (10.8 million tetrahedra, 12 GB at most).
+- **Cell window**: a periodic medium has no preferred origin, so FPS translates every fiber by
+  the same vector (modulo the cell) to keep the tubes and their flat end discs away from
+  tangencies with the faces and edges of the cell (`generation/window.py`). Near such a
+  tangency the Boolean cut leaves a sliver that the tetrahedral mesher cannot follow (HXT stops
+  on overlapping facets), or cuts two opposite faces differently, so that they cannot be paired
+  in a periodic mesh. The translation does not change the distances between fibers, the audit
+  verdict or the statistics. It is chosen deterministically and stored under `cad_window` in
+  the record.
+- Periodic meshes: the constraints are set before a single meshing pass (v7.0.0 meshed
+  twice), only between plane faces lying in the cell faces (small pieces of tube surface near a
+  face were taken for faces and paired wrongly), and the export check verifies that every node
+  of a face has its translate on the opposite face (within 1e-6 of the cell size).
+- The global fragmentation runs without OCC parallelism: the parallel version took 22.6 GB on
+  the dense example, against 9.3 GB serially (115 s instead of 70 s).
+- The export check records the time spent on tubes, fragmentation and meshing, and the
+  quality of the tetrahedra (minimum SICN and gamma, per group). If HXT fails, the Delaunay
+  mesher of Gmsh is tried once. A volume left without elements fails the check instead of
+  stopping the run.
+
+### Performance
+
+- The Bishop frames, used only by the CAD export, are computed on first access. They took
+  about 40 % of the generation time.
+- The distance kernels skip pairs of segments whose bounding boxes are already farther apart
+  than the current best distance. The result is unchanged.
+- The dense example of the article is generated in 5.7 min (about 21 min before these two
+  changes).
+
+### Diagnostics
+
+- The validity record lists the ten closest pairs with their kind (pair, self image, self),
+  the smallest radius of curvature and the largest sampling bound; the log prints them when
+  the audit fails.
+- The parametric record states, under `targets`, whether the requested fiber and pore volume
+  fractions were reached (FPS still exports the admissible RVE reached, with a warning).
+- `--mesh` re-enables the Gmsh export, e.g. when regenerating a record written with
+  `--no_mesh`.
+- The example records of `examples/` were regenerated with v7.1.
+
 ## v7.0.0 (2026-11)
 
 Version described in the SoftwareX article. It replaces v6.1.0, whose placement

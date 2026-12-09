@@ -15,7 +15,7 @@ from core.config import FiberPackingConfig
 #  @brief CLI arguments that only control the exports. They may be overridden when the
 #  exports are regenerated from a parametric record (regenerate.py); every other argument
 #  is fixed by the record because it shapes the geometry.
-EXPORT_ARGUMENTS = ('output', 'no_mesh', 'res_mesh', 'res_fft', 'periodic_mesh', 'no_adaptive_mesh',
+EXPORT_ARGUMENTS = ('output', 'no_mesh', 'res_mesh', 'mesh_threads', 'res_fft', 'periodic_mesh', 'no_adaptive_mesh',
                     'nastran', 'abaqus', 'res_abaqus', 'abaqus_no_pbc', 'no_spatial_stats')
 
 
@@ -62,6 +62,9 @@ def build_parser():
     g_geo.add_argument("--sec_minor", type=float, default=0.015, help="Minor semi-axis (real)")
     g_geo.add_argument("--sec_n", type=float, default=2.5, help="Super-ellipse exponent (>2 = rounded square)")
     g_geo.add_argument("--clearance", type=float, default=0.0, help="Minimum inter-fiber clearance")
+    g_geo.add_argument("--min_bend_ratio", type=float, default=1.25,
+                       help="Minimum radius of curvature of the fiber centerline, in fiber radii (> 1; "
+                            "the audit refuses any fiber whose tube would fold, i.e. a ratio <= 1)")
 
     # --- 3. TRAJECTORY (PHASE 1 - CSAW) ---
     g_traj = parser.add_argument_group('3. Trajectory & orientation')
@@ -95,12 +98,20 @@ def build_parser():
     g_void.add_argument("--void_vf", type=float, default=0.01, help="Pore volume fraction")
     g_void.add_argument("--void_mean", type=float, default=0.01, help="Mean pore radius")
     g_void.add_argument("--void_std", type=float, default=0.002, help="Pore radius standard deviation")
+    g_void.add_argument("--void_gap", type=float, default=None,
+                        help="Smallest gap between a pore and a fiber, another pore or a cell face "
+                             "(default: 0.02 x fiber radius, the gap the densifier leaves between fibers)")
 
     # --- 6. SYSTEM & EXPORTS ---
     g_sys = parser.add_argument_group('6. System & exports')
     g_sys.add_argument("--output", type=str, default="RVE_Result", help="Output file prefix")
     g_sys.add_argument("--no_mesh", action='store_true', help="Disable the GMSH mesh")
-    g_sys.add_argument("--res_mesh", type=int, default=20, help="Mesh curvature resolution")
+    g_sys.add_argument("--mesh", action='store_false', dest='no_mesh',
+                       help="Enable the GMSH mesh (default); with regenerate.py, re-enables it for a record "
+                            "written with --no_mesh")
+    g_sys.add_argument("--res_mesh", type=int, default=20,
+                       help="Mesh elements around the circumference of a fiber at the interfaces")
+    g_sys.add_argument("--mesh_threads", type=int, default=0, help="Threads of the Gmsh 3D mesher (0: every core)")
     g_sys.add_argument("--res_fft", type=int, default=128, help="Voxel grid resolution (FFT)")
     g_sys.add_argument("--periodic_mesh", action='store_true', help="Enable the periodic GMSH mesh")
     g_sys.add_argument("--no_adaptive_mesh", action='store_true', help="Disable the adaptive refinement")
@@ -139,6 +150,7 @@ def config_from_args(args):
         # Fiber
         fiber_radius=args.radius,
         min_clearance=args.clearance,
+        min_bend_ratio=args.min_bend_ratio,
         fiber_section_type=args.section,
         section_parameters={
             'major_radius': args.radius,
@@ -176,12 +188,14 @@ def config_from_args(args):
         target_void_fraction=args.void_vf,
         void_radius_mean=args.void_mean,
         void_radius_std=args.void_std,
+        void_gap=getattr(args, 'void_gap', None),
 
         # Export
         export_mesh=(not args.no_mesh),
         enable_periodic_mesh=args.periodic_mesh,
         enable_adaptive_mesh=(not args.no_adaptive_mesh),
         mesh_curvature_resolution=args.res_mesh,
+        mesh_threads=getattr(args, 'mesh_threads', 0),
         voxel_resolution=args.res_fft,
         output_prefix=args.output,
         export_nastran=args.nastran,

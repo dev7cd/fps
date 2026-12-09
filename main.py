@@ -24,7 +24,8 @@ from collision.detector import CollisionDetector
 from generation.generator import FiberGenerator
 from generation.optimizer_dynamic import DynamicOptimizer
 from generation.periodicity import PeriodicManager
-from generation.porosity_gen import PorosityGenerator
+from generation.porosity_gen import PorosityGenerator, void_gap
+from generation import window
 from core.fiber import Fiber # Needed to instantiate the ghosts
 
 from validation.topology import TopologyValidator
@@ -154,6 +155,18 @@ def main(argv=None):
         logger.error(f"{result['cause']} Diagnostic: {path}. No generation, no export.")
         sys.exit(1)
 
+    # A radius of curvature at or below the fiber radius makes the swept tube fold on itself,
+    # which the audit refuses: refuse such a limit before generating anything.
+    if not (np.isfinite(config.min_bend_ratio) and config.min_bend_ratio > 1.0):
+        result = geometric_audit.refusal('input validation (curvature)',
+                                         f"--min_bend_ratio {config.min_bend_ratio!r}: a value above 1 is "
+                                         f"required (the tube of radius r folds where the radius of curvature "
+                                         f"of its centerline is r or less).")
+        path = geometric_audit.write_record(f"{config.output_prefix}_validity.json",
+                                            geometric_audit.build_record(config, None, result, 1))
+        logger.error(f"{result['cause']} Diagnostic: {path}. No generation, no export.")
+        sys.exit(1)
+
     logger.info(f"=== INITIALISATION: target Vf={config.target_volume_fraction:.1%} ===")
 
     detector = CollisionDetector(config)
@@ -233,8 +246,27 @@ def main(argv=None):
         logger.info("--- PHASE 2: Dynamic optimisation ---")
         optimizer = DynamicOptimizer(config, detector)
         fibers = optimizer.optimize_and_fill(fibers)
+    else:
+        # The densifier brings every fiber back into the cell; without it, do it here: a fiber
+        # whose centroid left the cell may need periodic shifts beyond -1/0/+1 in the exports.
+        for fiber in fibers:
+            PeriodicManager.wrap_fiber(fiber, config.box_dims)
+            fiber.refresh_geometry()
 
     timings["densification"] = time.perf_counter() - t_phase
+
+    # Position of the cell window: a common translation (which leaves the periodic medium, the
+    # audit and the statistics unchanged) keeping every tube away from a tangency with a face or
+    # an edge of the cell, where the CAD cut would leave slivers the tetrahedral mesher cannot handle.
+    choice = window.choose_offset(fibers, config.box_dims)
+    window.apply_offset(fibers, choice["offset"], config.box_dims)
+    config.cad_window = dict(window.describe(), **choice)
+    if any(o != 0.0 for o in choice["offset"]):
+        logger.info("Cell window shifted by (" + ", ".join(f"{o:.4f}" for o in choice["offset"]) +
+                    ") to keep the tubes away from tangencies with the cell; near-tangency score per axis, faces "
+                    + " / ".join(f"{b:.2f} -> {a:.2f}" for b, a in zip(choice["score_before"], choice["score_after"]))
+                    + ", edges "
+                    + " / ".join(f"{b:.2f} -> {a:.2f}" for b, a in zip(choice["edge_score_before"], choice["edge_score_after"])))
 
     finalize(config, fibers, t_start, args=args, timings=timings)
 
@@ -266,12 +298,23 @@ def finalize(config, fibers, t_start, args=None, voids=None, timings=None):
     path = geometric_audit.write_record(f"{config.output_prefix}_validity.json", validity)
     # Decision on the final status of the record: a passed audit whose hashes cannot be built is
     # turned into `undetermined` by build_record (no export without its link to the geometry).
+    curv = result.get('curvature') or {}
+    if curv:
+        logger.info(f"Smallest radius of curvature: {curv['min_radius_of_curvature_over_radius']:.3f} radii "
+                    f"(fiber {curv['fiber']}; the tube folds at 1 or below).")
     if validity['status'] != 'passed':
         logger.error(f"Geometric audit {validity['status']} ({validity['stage']}): {validity['cause']}. "
                      f"Diagnostic: {path}. No export written.")
+        for c in result.get('closest_pairs') or []:
+            logger.error(f"  {c['kind']:<18} fibers {c['fibers']} shift {c['shift_periods']} "
+                         f"segments {c['segments']}: clearance {c['clearance']:.6e}")
         sys.exit(1)
     logger.info(f"Geometric audit passed: min clearance = {result['min_clearance']:.6e} "
-                f"(requested >= {float(requested):.6e}, pair {result['responsible_pair']['fibers']}).")
+                f"(requested >= {float(requested):.6e}, {result['responsible_pair']['kind']}, "
+                f"fibers {result['responsible_pair']['fibers']}).")
+    for c in result.get('closest_pairs') or []:
+        logger.debug(f"  {c['kind']:<18} fibers {c['fibers']} shift {c['shift_periods']} "
+                     f"segments {c['segments']}: clearance {c['clearance']:.6e}")
 
     # Historical statistic (generation detector kernel), kept as a separate measure.
     validator = TopologyValidator(config.box_dims)
@@ -292,7 +335,7 @@ def finalize(config, fibers, t_start, args=None, voids=None, timings=None):
             voids = p_gen.generate_voids(fibers)
 
     # Blocking audit of the pores (pore-pore and pore-fiber, periodic), before any export
-    pore_result = geometric_audit.audit_pores(fibers, voids, config.box_dims)
+    pore_result = geometric_audit.audit_pores(fibers, voids, config.box_dims, required_gap=void_gap(config))
     validity = geometric_audit.attach_pore_audit(validity, pore_result)
     path = geometric_audit.write_record(f"{config.output_prefix}_validity.json", validity)
     if validity['status'] != 'passed':
@@ -301,7 +344,8 @@ def finalize(config, fibers, t_start, args=None, voids=None, timings=None):
         sys.exit(1)
     if pore_result['n_pores']:
         logger.info(f"Pore audit passed: {pore_result['n_pores']} pores, min gap pore-pore = "
-                    f"{pore_result['min_pore_pore_gap']}, pore-fiber = {pore_result['min_pore_fiber_gap']}")
+                    f"{pore_result['min_pore_pore_gap']}, pore-fiber = {pore_result['min_pore_fiber_gap']}, "
+                    f"pore-face = {pore_result['min_pore_face_gap']} (required {pore_result['required_gap']:.3e})")
 
     timings["porosity_and_pore_audit"] = time.perf_counter() - t_phase
     t_phase = time.perf_counter()
@@ -329,6 +373,34 @@ def finalize(config, fibers, t_start, args=None, voids=None, timings=None):
         "tortuosity": geo_stats['tortuosity'],
         "topology_gap_min": min_clearance
     }
+    # Targets: FPS stops when the packing saturates or the pore attempts run out, and still exports
+    # the admissible RVE it reached; the record states whether each target was met.
+    vf_reached = final_stats["volume_fraction_real"]
+    void_vol = sum(4.0 / 3.0 * np.pi * v.radius ** 3 for v in {v.id: v for v in (voids or [])}.values())
+    final_stats["targets"] = {
+        "fiber_volume_fraction": {"requested": config.target_volume_fraction, "reached": vf_reached,
+                                  "met": bool(vf_reached >= config.target_volume_fraction)},
+    }
+    if config.generate_porosity:
+        pore_vf = void_vol / config.box_volume
+        final_stats["targets"]["pore_volume_fraction"] = {
+            "requested": config.target_void_fraction, "reached": pore_vf,
+            "met": bool(pore_vf >= config.target_void_fraction)}
+    # Near-tangency of the tubes with the faces (generation.window): below 1, a tube passes within
+    # 5 % of its radius of a tangency with a face while almost parallel to it, which the CAD cut and
+    # the tetrahedral mesher may not handle.
+    scores = window.axis_scores(fibers, config.box_dims)
+    edges = window.edge_scores(fibers, config.box_dims)
+    final_stats["cad_window"] = dict(getattr(config, "cad_window", None) or window.describe(),
+                                     score=scores, edge_score=edges)
+    if min(scores + edges) < window.SCORE_TARGET and config.export_mesh:
+        logger.warning("A tube nearly touches a face or an edge of the cell (near-tangency score, faces "
+                       + " / ".join(f"{x:.2f}" for x in scores) + ", edges "
+                       + " / ".join(f"{x:.2f}" for x in edges) + "); the tetrahedral mesh may fail.")
+    for name, t in final_stats["targets"].items():
+        if not t["met"]:
+            logger.warning(f"Target not reached: {name} {t['reached']:.4f} < {t['requested']:.4f} requested. "
+                           f"The admissible RVE reached is exported; see 'targets' in the parametric record.")
 
     # 1b. Spatial statistical descriptors
     if config.compute_spatial_stats:

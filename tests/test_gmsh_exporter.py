@@ -71,3 +71,30 @@ def test_enclosed_inclusion_counts_as_a_solid(tmp_path):
     record = GmshExporter(config).generate_mesh([Fiber(1, inner, RADIUS, {})], [], str(tmp_path / "rve"))
     assert record["status"] == "passed", record["cause"]
     assert record["checks"]["step_items"]["BREP_WITH_VOIDS"] == 1
+
+
+def test_periodic_mesh_matches_opposite_faces(tmp_path):
+    """With --periodic_mesh, every node of a box face has its translate on the opposite face
+    (edges and corners included), and the record says so."""
+    config = FiberPackingConfig()
+    config.box_dims = np.array([1.0, 1.0, 1.0])
+    config.fiber_radius = RADIUS
+    config.enable_adaptive_mesh = False
+    config.enable_periodic_mesh = True
+    record = GmshExporter(config).generate_mesh([Fiber(1, POINTS.copy(), RADIUS, {})], [],
+                                                str(tmp_path / "rve"))
+    assert record["status"] == "passed", record["cause"]
+    per = record["periodicity"]
+    assert per["unpaired_faces"] == 0 and per["paired_faces"] >= 3
+    assert per["unmatched_nodes"] == 0
+    assert all(n0 == nL > 0 for n0, nL in per["boundary_nodes"].values())
+
+
+def test_export_records_timings_and_mesh_quality(export):
+    record = export[0]
+    assert set(record["timings"]) >= {"tubes_s", "fragmentation_s", "meshing_s"}
+    stats = record["mesh_statistics"]
+    assert set(stats) == {"MATRIX", "INCLUSIONS"}
+    for group in stats.values():
+        assert group["n_tetrahedra"] > 0
+        assert 0.0 < group["minSICN"]["min"] <= group["minSICN"]["median"] <= 1.0
