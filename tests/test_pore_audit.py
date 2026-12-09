@@ -151,3 +151,15 @@ def test_default_pore_gap_is_the_fiber_cushion():
     assert void_gap(cfg) == pytest.approx(cfg.densifier_margin * 0.02)
     cfg.void_gap = 0.0
     assert void_gap(cfg) == 0.0
+
+
+def test_pore_closer_to_a_fiber_than_the_required_gap_is_refused():
+    # Gap 2e-4 between the pore and the tube, 4e-4 required: the fiber box lies beyond the pore radius plus
+    # the tube radius, so the fiber must still be examined when only the required gap brings it within reach.
+    r = 0.02
+    f = Fiber(1, np.array([(0.5, 0.5, 0.2), (0.5, 0.5, 0.5), (0.5, 0.5, 0.8)]), r,
+              {'fiber_section_type': 'circular', 'section_parameters': {}})
+    pore = Void(1, np.array([0.5 + r + 0.03 + 2e-4, 0.5, 0.5]), 0.03)
+    res = ga.audit_pores([f], [pore], (1.0, 1.0, 1.0), required_gap=4e-4)
+    assert res['status'] == 'failed'
+    assert res['min_pore_fiber_gap'] == pytest.approx(2e-4, abs=1e-12)

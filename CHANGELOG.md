@@ -29,6 +29,10 @@ by `regenerate.py` with an explicit message).
   leaves between fibers) from every fiber, every other pore and every cell face. The pore
   audit enforces it. v7.0.0 let pores touch fibers (gaps down to 7e-6 on the dense example),
   which is thinner than the sag of any surface triangle, so those RVEs could not be meshed.
+- The pore audit now examines every fiber that could come closer to a pore than the required
+  gap. It only looked at fibers within reach of an overlap, so a pore at a positive gap below
+  `--void_gap` from a fiber passed. The pore generator already kept the gap, so the RVEs of
+  v7.1 were not affected (same audit results on the examples).
 - With `--no_optimize`, the fibers are now brought back into the cell before the audit (they
   were left where the walk ended, and the audit could refuse the RVE with F05).
 

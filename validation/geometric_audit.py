@@ -373,7 +373,8 @@ def audit_pores(fibers, voids, box_dims, required_gap=0.0):
             # spline tube: radius plus the spline-to-sample bound, recomputed independently
             rf = float(f.radius) + audit_spline.deviation(cp, cr_spline.samples_per_span(cp, float(f.radius)))
             lo, hi = line.min(axis=0), line.max(axis=0)
-            reach = R[:, None] + rf
+            # every image whose gap may fall below the required one is examined, not only those that overlap
+            reach = R[:, None] + rf + max(float(required_gap), 0.0) + tol
             k_min = np.ceil((C - reach - hi) / L).astype(int)
             k_max = np.floor((C + reach - lo) / L).astype(int)
             for n in np.nonzero(np.all(k_max >= k_min, axis=1))[0]:
