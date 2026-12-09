@@ -15,6 +15,8 @@ section (e.g. superelliptical) would be exported as a circular tube; such
 fibers are rejected with UnsupportedSectionError before any rasterisation.
 """
 
+import math
+
 import numpy as np
 import logging
 from numba import njit # type: ignore
@@ -214,17 +216,23 @@ def _raster_fiber_numba(grid, centerline, r_sq, imin, imax, jmin, jmax, kmin, km
     Fiber.get_real_volume() = section area * arc length of the spline, up to the
     sampling bound of the centerline (Fiber.sampling_deviation).
 
-    A point is inside when either
-    - its projection falls *within* a segment (0 <= b <= 1, not clamped) at a
-      distance <= r: a flat-ended cylinder per segment; or
-    - it lies within r of an *internal* vertex and in the outer wedge of the
-      bend, i.e. in front of the incoming segment's normal plane and behind
-      the outgoing one's: the region the disk sweeps while turning.
-    The two outer ends have no vertex contribution, so they stay flat however
-    short the segments are (clamped capsules would rebuild an almost full cap
-    from the joint next to each end). Every segment and vertex is tested on its
-    own, so a portion of the same fiber passing nearby still covers a voxel
-    beyond an end plane (folded fiber).
+    The tube is the union of two kinds of pieces:
+    - one flat-ended cylinder per segment: the points whose projection falls
+      *within* the segment (0 <= b <= 1, not clamped) at a distance <= r;
+    - one outer wedge per *internal* vertex: the points within r of the vertex,
+      in front of the incoming segment's normal plane and behind the outgoing
+      one's, i.e. the region the disk sweeps while turning.
+    The two outer ends have no vertex piece, so they stay flat however short the
+    segments are (clamped capsules would rebuild an almost full cap from the
+    joint next to each end). A portion of the same fiber passing nearby still
+    covers a voxel beyond an end plane (folded fiber), since every piece is
+    tested on its own.
+
+    Each piece is tested only on the voxels of its own bounding box (enlarged by
+    r and one voxel), clipped to the bounding box given by the caller. Before
+    v7.1, every voxel of the fiber's bounding box was tested against every
+    piece; the tagged voxels are the same, at a cost that no longer grows with
+    the product of the fiber's box and its number of segments.
 
     @param grid Reference to the 3D grid.
     @param centerline Points of the fiber centerline.
@@ -234,30 +242,33 @@ def _raster_fiber_numba(grid, centerline, r_sq, imin, imax, jmin, jmax, kmin, km
     @param tag Tag value to apply.
     """
     n_pts = len(centerline)
+    r = math.sqrt(r_sq)
 
-    for i in range(imin, imax):
-        x = (i + 0.5) * dx
-        for j in range(jmin, jmax):
-            y = (j + 0.5) * dy
-            for k in range(kmin, kmax):
-                z = (k + 0.5) * dz
-
-                # If already tagged (by another fiber/inclusion), skip
-                if grid[i, j, k] != 0:
-                    continue
-
-                is_inside = False
-
-                # Flat-ended cylinders, one per segment.
-                for idx in range(n_pts - 1):
-                    p1 = centerline[idx]
-                    p2 = centerline[idx + 1]
-                    vx = p2[0] - p1[0]
-                    vy = p2[1] - p1[1]
-                    vz = p2[2] - p1[2]
-                    c2 = vx * vx + vy * vy + vz * vz
-                    if c2 <= 1e-12:
+    # Flat-ended cylinders, one per segment.
+    for idx in range(n_pts - 1):
+        p1 = centerline[idx]
+        p2 = centerline[idx + 1]
+        vx = p2[0] - p1[0]
+        vy = p2[1] - p1[1]
+        vz = p2[2] - p1[2]
+        c2 = vx * vx + vy * vy + vz * vz
+        if c2 <= 1e-12:
+            continue
+        i0 = max(imin, int(math.floor((min(p1[0], p2[0]) - r) / dx)) - 1)
+        i1 = min(imax, int(math.ceil((max(p1[0], p2[0]) + r) / dx)) + 1)
+        j0 = max(jmin, int(math.floor((min(p1[1], p2[1]) - r) / dy)) - 1)
+        j1 = min(jmax, int(math.ceil((max(p1[1], p2[1]) + r) / dy)) + 1)
+        k0 = max(kmin, int(math.floor((min(p1[2], p2[2]) - r) / dz)) - 1)
+        k1 = min(kmax, int(math.ceil((max(p1[2], p2[2]) + r) / dz)) + 1)
+        for i in range(i0, i1):
+            x = (i + 0.5) * dx
+            for j in range(j0, j1):
+                y = (j + 0.5) * dy
+                for k in range(k0, k1):
+                    # If already tagged (by another piece or fiber), skip
+                    if grid[i, j, k] != 0:
                         continue
+                    z = (k + 0.5) * dz
                     wx = x - p1[0]
                     wy = y - p1[1]
                     wz = z - p1[2]
@@ -267,28 +278,36 @@ def _raster_fiber_numba(grid, centerline, r_sq, imin, imax, jmin, jmax, kmin, km
                     b = c1 / c2
                     d_sq = (wx - b * vx) ** 2 + (wy - b * vy) ** 2 + (wz - b * vz) ** 2
                     if d_sq <= r_sq:
-                        is_inside = True
-                        break
+                        grid[i, j, k] = tag
 
-                # Outer wedges at internal vertices.
-                if not is_inside:
-                    for idx in range(1, n_pts - 1):
-                        pv = centerline[idx]
-                        wx = x - pv[0]
-                        wy = y - pv[1]
-                        wz = z - pv[2]
-                        if wx * wx + wy * wy + wz * wz > r_sq:
-                            continue
-                        pin = centerline[idx - 1]
-                        pout = centerline[idx + 1]
-                        in_dot = wx * (pv[0] - pin[0]) + wy * (pv[1] - pin[1]) + wz * (pv[2] - pin[2])
-                        out_dot = wx * (pout[0] - pv[0]) + wy * (pout[1] - pv[1]) + wz * (pout[2] - pv[2])
-                        if in_dot >= 0.0 and out_dot <= 0.0:
-                            is_inside = True
-                            break
-
-                if is_inside:
-                    grid[i, j, k] = tag
+    # Outer wedges at internal vertices.
+    for idx in range(1, n_pts - 1):
+        pv = centerline[idx]
+        pin = centerline[idx - 1]
+        pout = centerline[idx + 1]
+        i0 = max(imin, int(math.floor((pv[0] - r) / dx)) - 1)
+        i1 = min(imax, int(math.ceil((pv[0] + r) / dx)) + 1)
+        j0 = max(jmin, int(math.floor((pv[1] - r) / dy)) - 1)
+        j1 = min(jmax, int(math.ceil((pv[1] + r) / dy)) + 1)
+        k0 = max(kmin, int(math.floor((pv[2] - r) / dz)) - 1)
+        k1 = min(kmax, int(math.ceil((pv[2] + r) / dz)) + 1)
+        for i in range(i0, i1):
+            x = (i + 0.5) * dx
+            for j in range(j0, j1):
+                y = (j + 0.5) * dy
+                for k in range(k0, k1):
+                    if grid[i, j, k] != 0:
+                        continue
+                    z = (k + 0.5) * dz
+                    wx = x - pv[0]
+                    wy = y - pv[1]
+                    wz = z - pv[2]
+                    if wx * wx + wy * wy + wz * wz > r_sq:
+                        continue
+                    in_dot = wx * (pv[0] - pin[0]) + wy * (pv[1] - pin[1]) + wz * (pv[2] - pin[2])
+                    out_dot = wx * (pout[0] - pv[0]) + wy * (pout[1] - pv[1]) + wz * (pout[2] - pv[2])
+                    if in_dot >= 0.0 and out_dot <= 0.0:
+                        grid[i, j, k] = tag
 
 
 @njit(cache=True, fastmath=True)

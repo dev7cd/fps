@@ -100,7 +100,9 @@ def performance(results, out):
     n = np.array([int(r['resolution']) for r in vox])
     t = np.array([float(r['median_s']) for r in vox])
     b.plot(n, t, color=BLUE, lw=2, marker='s', ms=5, label='voxeliser (measured)')
-    b.plot(n, t[0] * (n / n[0]) ** 3, color=INK2, lw=1.2, ls='--', label=r'$\propto N^3$ reference')
+    # Reference slope through the largest grid: at small N the fixed costs (grid allocation, Python loop
+    # over the fibers and their periodic images) dominate, the cubic regime only shows at large N
+    b.plot(n, t[-1] * (n / n[-1]) ** 3, color=INK2, lw=1.2, ls='--', label=r'$\propto N^3$ reference')
     b.set_xscale('log', base=2)
     b.set_yscale('log')
     _plain_log_y(b)

@@ -156,3 +156,48 @@ def test_cli_refuses_superelliptical_before_generation(tmp_path):
     assert "use --section circular" in result.stderr
     assert "PHASE 1" not in result.stderr
     assert sorted(p.name for p in tmp_path.iterdir()) == ["RVE_Result_validity.json"]
+
+
+def _brute_force_tube(centerline, r, n, bounds):
+    """Reference of the v7.0 kernel: every voxel of the box against every piece of the tube."""
+    h = 1.0 / n
+    (i0, i1), (j0, j1), (k0, k1) = bounds
+    I, J, K = np.meshgrid(np.arange(i0, i1), np.arange(j0, j1), np.arange(k0, k1), indexing='ij')
+    X = (np.stack([I, J, K], axis=-1) + 0.5) * h
+    inside = np.zeros(I.shape, dtype=bool)
+    for p1, p2 in zip(centerline[:-1], centerline[1:]):
+        v = p2 - p1
+        c2 = v @ v
+        w = X - p1
+        c1 = w @ v
+        d = w - (c1 / c2)[..., None] * v
+        inside |= (c1 >= 0) & (c1 <= c2) & (np.einsum('...k,...k', d, d) <= r * r)
+    for pin, pv, pout in zip(centerline[:-2], centerline[1:-1], centerline[2:]):
+        w = X - pv
+        inside |= (np.einsum('...k,...k', w, w) <= r * r) & (w @ (pv - pin) >= 0) & (w @ (pout - pv) <= 0)
+    grid = np.zeros((n, n, n), dtype=np.uint8)
+    grid[i0:i1, j0:j1, k0:k1][inside] = TAG_FIBER
+    return grid
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_rasteriser_tags_the_same_voxels_as_the_brute_force_reference(seed):
+    # Curved random walk leaving the cell, and a hairpin: the kernel tests each piece on its own
+    # bounding box only, clipped to the box given by the caller; the tagged voxels must be exactly
+    # those of the exhaustive test.
+    rng = np.random.default_rng(seed)
+    steps = rng.normal(size=(40, 3))
+    steps /= np.linalg.norm(steps, axis=1)[:, None]
+    walk = np.cumsum(0.025 * (steps + [0.6, 0.3, 0.1]), axis=0) + [0.1, 0.4, 0.5]
+    hairpin = np.array([[0.5, 0.5, 0.2], [0.5, 0.5, 0.8], [0.58, 0.5, 0.8], [0.58, 0.5, 0.6]])
+    n, r = 48, 0.05
+    for centerline, bounds in ((walk, ((0, n), (0, n), (0, n))),
+                               (walk, ((5, 30), (10, 40), (0, 25))),
+                               (hairpin, ((0, n), (0, n), (0, n)))):
+        centerline = np.ascontiguousarray(centerline)
+        grid = np.zeros((n, n, n), dtype=np.uint8)
+        voxelizer._raster_fiber_numba(grid, centerline, r * r, *[b for pair in bounds for b in pair],
+                                      1.0 / n, 1.0 / n, 1.0 / n, TAG_FIBER)
+        expected = _brute_force_tube(centerline, r, n, bounds)
+        assert np.count_nonzero(expected) > 0
+        assert np.array_equal(grid, expected)

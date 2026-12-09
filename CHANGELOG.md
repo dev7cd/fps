@@ -71,6 +71,11 @@ by `regenerate.py` with an explicit message).
   than the current best distance. The result is unchanged.
 - The dense example of the article is generated in 5.7 min (about 21 min before these two
   changes).
+- The voxeliser tests each piece of a tube (the flat-ended cylinder of a segment, the wedge of a
+  bend) only on the voxels of its own bounding box, instead of testing every voxel of the
+  fiber's box against every piece. The grid is the same, voxel for voxel. On the RVE of the
+  benchmark (155 fibers, V_f = 30 %), a 512³ grid takes 2 s instead of 10 min with v7.0.0
+  (21 min with the finer centerline sampling of v7.1 and the former kernel).
 
 ### Diagnostics
 
