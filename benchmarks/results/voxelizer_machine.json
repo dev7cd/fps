@@ -7,10 +7,9 @@
   "numpy": "1.26.4",
   "scipy": "1.17.1",
   "numba": "0.65.0",
-  "fps_commit": "5e82682ecfd5aaef2049a56beaab799350ccb66f",
-  "record": "benchmarks/results/rves/vf30_s1_parametric.json (written by run_generation.py)",
+  "fps_commit": "438588438ae454c36bbe22e6808dabed5a2c15e0",
+  "record": "benchmarks/results/rves/vf30_s1_parametric.json (written by run_generation.py at commit 2ad266c)",
   "n_fibers": 155,
-  "reached_vf": 0.3000253235090305,
-  "command": "python benchmarks/run_voxelizer.py benchmarks/results/rves/vf30_s1_parametric.json --res 32 64 128 256 512 --repeats 3",
-  "fps_commit_note": "Commit recorded before a rewrite of the commit messages of the repository; the voxeliser code is identical to tag v7.0.0."
+  "reached_vf": 0.30112708971043445,
+  "command": "python benchmarks/run_voxelizer.py benchmarks/results/rves/vf30_s1_parametric.json --res 32 64 128 256 512 --repeats 3"
 }
