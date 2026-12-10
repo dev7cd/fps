@@ -37,7 +37,8 @@ class GmshExporter:
         1. Creation of the matrix cube.
         2. Creation of the fibers (sweep/pipe) and pores (spheres).
         3. Boolean fragmentation to ensure interface conformity.
-        4. Fragment sorting (clipping) and definition of the physical groups.
+        4. Fragment sorting (clipping) and definition of the physical groups MATRIX, INCLUSIONS
+           (fibers) and PORES (when there are pores).
         5. Volume meshing with adaptive size fields.
         6. Check of the exports, written to {output_path}_export_check.json (see check_exports).
 
@@ -112,6 +113,9 @@ class GmshExporter:
         logger.info(f"{len(inclusion_volumes)} fiber pieces inside the cell.")
 
         # --- 3. CREATION OF THE POROSITY ---
+        # The pores follow the fiber pieces in the list of fragmentation tools, so that their
+        # children can be told apart in the fragmentation map
+        n_fiber_volumes = len(inclusion_volumes)
         for v in voids:
             try:
                 inclusion_volumes.append(occ.addSphere(v.center[0], v.center[1], v.center[2], v.radius))
@@ -142,9 +146,10 @@ class GmshExporter:
 
         # --- 5. SORTING OF THE FRAGMENTS ---
         # out_map[0]  -> children of the matrix (index 0 of fragment's first argument)
-        # out_map[1:] -> children of the inclusions
+        # out_map[1:1 + n_fiber_volumes] -> children of the fiber pieces
+        # out_map[1 + n_fiber_volumes:]  -> children of the pores
         # A piece inside an inclusion is a child of both the box and the inclusion: it belongs to
-        # the inclusions only, otherwise MATRIX would cover the whole box.
+        # the inclusion only, otherwise MATRIX would cover the whole box.
         eps = 1e-5
 
         def is_inside(tag):
@@ -152,11 +157,17 @@ class GmshExporter:
             com = occ.getCenterOfMass(3, tag)
             return all(-eps <= com[i] <= dims[i] + eps for i in range(3))
 
-        children = list(dict.fromkeys(t for c in out_map[1:] for _, t in c))
+        fiber_children = list(dict.fromkeys(t for c in out_map[1:1 + n_fiber_volumes] for _, t in c))
+        # Pores and fibers are disjoint (pore audit); a shared child would stay with the fibers
+        pore_children = list(dict.fromkeys(t for c in out_map[1 + n_fiber_volumes:] for _, t in c
+                                           if t not in fiber_children))
+        children = fiber_children + pore_children
         matrix_tags = list(dict.fromkeys(t for _, t in out_map[0] if t not in children))
-        inclusion_tags = [t for t in children if is_inside(t)]
+        inclusion_tags = [t for t in fiber_children if is_inside(t)]
+        pore_tags = [t for t in pore_children if is_inside(t)]
         # Clean removal of what sticks out
-        outside = [(3, t) for t in children if t not in inclusion_tags]
+        kept = set(inclusion_tags) | set(pore_tags)
+        outside = [(3, t) for t in children if t not in kept]
         if outside:
             occ.remove(outside, recursive=True)
         occ.synchronize()
@@ -166,12 +177,15 @@ class GmshExporter:
             gmsh.model.addPhysicalGroup(3, matrix_tags, tag=2, name="MATRIX")
         if inclusion_tags:
             gmsh.model.addPhysicalGroup(3, inclusion_tags, tag=1, name="INCLUSIONS")
+        if pore_tags:
+            gmsh.model.addPhysicalGroup(3, pore_tags, tag=3, name="PORES")
 
-        # Store the inclusion tags for the size fields
-        self._inclusion_tags = inclusion_tags
+        # Store the inclusion tags (fibers and pores) for the size fields
+        self._inclusion_tags = inclusion_tags + pore_tags
 
         # --- 6. EXPORTS ---
-        logger.info(f"Finalisation: {len(matrix_tags)} matrix fragments, {len(inclusion_tags)} inclusion fragments.")
+        logger.info(f"Finalisation: {len(matrix_tags)} matrix fragments, {len(inclusion_tags)} fiber "
+                    f"fragments, {len(pore_tags)} pore fragments.")
 
         # CAD
         gmsh.write(f"{output_path}.step")
@@ -227,9 +241,13 @@ class GmshExporter:
             logger.error(f"Meshing failed: {e}")
         timings["meshing_s"] = time.perf_counter() - t0
 
-        expected = sum(f.get_real_volume() for f in fibers) if not voids else None
+        expected = sum(f.get_real_volume() for f in fibers)
+        # Pores are given with their periodic images (same identifier): one sphere per pore
+        radii = {v.id: float(v.radius) for v in voids}
+        expected_pores = sum(4.0 / 3.0 * np.pi * r ** 3 for r in radii.values()) if radii else None
         record = self.check_exports(output_path, dims, len(matrix_tags), len(inclusion_tags),
-                                    failed_tubes, mesh_error, expected)
+                                    failed_tubes, mesh_error, expected, n_pores=len(pore_tags),
+                                    expected_pore_volume=expected_pores)
         record["timings"] = timings
         if mesh_error is None:
             record["mesh_statistics"] = self.mesh_statistics()
@@ -245,7 +263,8 @@ class GmshExporter:
         return self._write_check(output_path, record)
 
     def check_exports(self, output_path, dims, n_matrix, n_inclusions, failed_tubes,
-                      mesh_error, expected_inclusion_volume, mesh_tolerance=1e-6, inclusion_tolerance=0.05):
+                      mesh_error, expected_inclusion_volume, mesh_tolerance=1e-6, inclusion_tolerance=0.05,
+                      n_pores=0, expected_pore_volume=None):
         """!
         @brief Checks the exports of the current model: tubes built, STEP read back, mesh volumes.
 
@@ -256,25 +275,28 @@ class GmshExporter:
         - every face inside the box bounds two volumes (conforming interfaces);
         - the STEP holds one solid per exported volume and no loose geometry (curve or surface
           sets, which Abaqus imports as empty bodies), and reads back with the same solids;
-        - mesh volume of MATRIX + INCLUSIONS equals the box volume (relative mesh_tolerance);
-        - without pores, mesh volume of INCLUSIONS matches the real fiber volume (relative
-          inclusion_tolerance): a coarse check against a lost piece, wide enough for the inscribed
-          polygonal sections (about -3 % without the adaptive refinement).
+        - mesh volume of MATRIX + INCLUSIONS + PORES equals the box volume (relative mesh_tolerance);
+        - mesh volume of INCLUSIONS (fibers only) matches the real fiber volume, and that of PORES
+          the volume of the spheres (relative inclusion_tolerance): a coarse check against a lost
+          piece, wide enough for the inscribed polygonal sections (about -3 % without the adaptive
+          refinement).
 
         @param output_path str Path (without extension) of the exports.
         @param dims np.ndarray Box dimensions.
         @param n_matrix int Number of matrix solids written.
-        @param n_inclusions int Number of inclusion solids written.
+        @param n_inclusions int Number of fiber solids written.
         @param failed_tubes list (fiber id, shift, error) of the tubes that could not be built.
         @param mesh_error Optional[str] Meshing error, None if the mesh was written.
         @param expected_inclusion_volume Optional[float] Real fiber volume, None if not checked.
         @param mesh_tolerance float Relative tolerance on the box volume.
-        @param inclusion_tolerance float Relative tolerance on the inclusion volume.
+        @param inclusion_tolerance float Relative tolerance on the fiber and pore volumes.
+        @param n_pores int Number of pore solids written.
+        @param expected_pore_volume Optional[float] Volume of the pores, None without pores.
         @return dict Check record with "status", "checks" and "cause".
         """
         box_volume = float(np.prod(dims))
         checks = {"failed_tubes": failed_tubes, "n_matrix_solids": n_matrix,
-                  "n_inclusion_solids": n_inclusions}
+                  "n_inclusion_solids": n_inclusions, "n_pore_solids": n_pores}
         causes = []
         if failed_tubes:
             causes.append(f"{len(failed_tubes)} tube(s) not built")
@@ -308,6 +330,11 @@ class GmshExporter:
                 checks["inclusion_volume_error"] = err
                 if abs(err) > inclusion_tolerance:
                     causes.append(f"inclusion volume off by {err:+.2%} from the real fiber volume")
+            if expected_pore_volume:
+                err = volumes.get("PORES", 0.0) / expected_pore_volume - 1
+                checks["pore_volume_error"] = err
+                if abs(err) > inclusion_tolerance:
+                    causes.append(f"pore volume off by {err:+.2%} from the volume of the spheres")
         else:
             causes.append(f"meshing failed: {mesh_error}")
 
@@ -332,8 +359,9 @@ class GmshExporter:
                  for k in solid_kinds + ("GEOMETRIC_CURVE_SET", "GEOMETRIC_SET", "SHELL_BASED_SURFACE_MODEL")}
         checks["step_items"] = items
         n_solids = sum(items[k] for k in solid_kinds)
-        if n_solids != n_matrix + n_inclusions:
-            causes.append(f"STEP holds {n_solids} solids instead of {n_matrix + n_inclusions}")
+        n_expected = n_matrix + n_inclusions + n_pores
+        if n_solids != n_expected:
+            causes.append(f"STEP holds {n_solids} solids instead of {n_expected}")
         loose = sum(v for k, v in items.items() if k not in solid_kinds)
         if loose:
             causes.append(f"STEP holds {loose} loose geometric sets")
@@ -344,7 +372,7 @@ class GmshExporter:
             gmsh.model.occ.importShapes(f"{output_path}.step")
             gmsh.model.occ.synchronize()
             checks["step_solids_read_back"] = len(gmsh.model.getEntities(3))
-            if checks["step_solids_read_back"] != n_matrix + n_inclusions:
+            if checks["step_solids_read_back"] != n_expected:
                 causes.append(f"STEP reads back as {checks['step_solids_read_back']} solids")
         except Exception as e:
             causes.append(f"STEP read back failed: {e}")
