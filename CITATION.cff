@@ -6,8 +6,8 @@ title: "FPS: Fiber Packing System"
 abstract: >-
   Generator of periodic three-phase microstructures (matrix, curved fibers,
   spherical pores) for computational homogenisation.
-version: 7.0.0
-date-released: 2026-11-17
+version: 7.1.0
+date-released: 2026-12-10
 license: AGPL-3.0-or-later
 authors:
   - family-names: Ngouloubi

@@ -1,6 +1,6 @@
 # Changelog
 
-## v7.1.0 (unreleased)
+## v7.1.0 (2026-12-10)
 
 Geometric fidelity of the exported fibers. The audit of v7.0.0 certified the tubes of the
 100-point sampled centerline, whereas the CAD export swept a spline through those points:
@@ -47,7 +47,10 @@ by `regenerate.py` with an explicit message).
   of elements around the circumference of a fiber (default 20). `--mesh_threads` sets the
   threads of the 3D mesher (default: every core). On a 12-thread laptop, the whole run of the
   dilute example, mesh included, takes 2 min 45 s. The dense example of the article (155 fibers,
-  236 pores) gets its periodic mesh in 11.5 min (10.8 million tetrahedra, 12 GB at most).
+  236 pores) gets its periodic mesh in about 11 min (10.8 million tetrahedra, 12 GB at most).
+- Pores form their own physical group, `PORES` (tag 3), next to `INCLUSIONS` (fibers, tag 1) and
+  `MATRIX` (tag 2); they were previously meshed in the fiber group. The export check compares
+  the meshed pore volume with that of the spheres, as it does for the fibers.
 - **Cell window**: a periodic medium has no preferred origin, so FPS translates every fiber by
   the same vector (modulo the cell) to keep the tubes and their flat end discs away from
   tangencies with the faces and edges of the cell (`generation/window.py`). Near such a
@@ -91,6 +94,18 @@ by `regenerate.py` with an explicit message).
 - `--mesh` re-enables the Gmsh export, e.g. when regenerating a record written with
   `--no_mesh`.
 - The example records of `examples/` were regenerated with v7.1.
+
+### Documentation and studies
+
+- `docs/VALIDATION.md` gathers the checks made for the revision of the SoftwareX article:
+  audit verdicts on 21 constructed configurations, meshes of the examples, convergence of the
+  voxel representation, descriptors over seeds, cell sizes and densification, pores inserted
+  into stored RVEs, and FFT homogenisation of the examples. The scripts are in
+  `benchmarks/studies/` and their results in `benchmarks/studies/results/`.
+- `benchmarks/render_cad_mesh.py` draws the CAD models and the mesh of the examples, with
+  sections through the thinnest matrix films.
+- The README describes the tests by area, the targets that cannot be reached and the
+  performance of v7.1.
 
 ## v7.0.0 (2026-11)
 

@@ -6,7 +6,7 @@
 #---------------------------------------------------------------------------
 DOXYFILE_ENCODING      = UTF-8
 PROJECT_NAME           = "Fiber Packing System"
-PROJECT_NUMBER         = "v7.0.0"
+PROJECT_NUMBER         = "v7.1.0"
 PROJECT_BRIEF          = "3D Microstructure Generator for Fiber Composites"
 PROJECT_LOGO           =
 OUTPUT_DIRECTORY       = docs
