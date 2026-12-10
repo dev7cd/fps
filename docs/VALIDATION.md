@@ -20,9 +20,9 @@ and library versions.
 
 The benchmark RVEs (6 volume fractions from 5 to 30 %, 3 seeds each) are described by
 their parametric records, written by `benchmarks/run_generation.py` in
-`benchmarks/results/rves/`. These records are archived on Zenodo with the article
-rather than in the repository; every export can be rebuilt from them with
-`regenerate.py`.
+`benchmarks/results/rves/`. These records are archived on Zenodo
+(https://doi.org/10.5281/zenodo.25052917) rather than in the repository; every export
+can be rebuilt from them with `regenerate.py`.
 
 ## 1. Geometric audit on constructed configurations
 
@@ -157,8 +157,9 @@ python benchmarks/studies/analyze_descriptors.py benchmarks/results/rves/*_param
 
 ### 4.1 Spread between seeds
 
-Benchmark RVEs (free orientation, 3 seeds per volume fraction). Mean and standard
-deviation over the seeds:
+Benchmark RVEs (default settings: weak uniaxial bias along x of strength 0.22, maximum
+turning angle 70 degrees; 3 seeds per volume fraction). Mean and standard deviation
+over the seeds:
 
 | V_f | Hermans factor (x) | Axial factor (AD-PCA) | Mean tortuosity | Largest kappa r |
 |---|---|---|---|---|

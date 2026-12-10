@@ -9,6 +9,7 @@
 [![Licence : AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
 [![tests](https://github.com/dev7cd/fps/actions/workflows/tests.yml/badge.svg)](https://github.com/dev7cd/fps/actions/workflows/tests.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25051554.svg)](https://doi.org/10.5281/zenodo.25051554)
 
 **FPS** est un paquet Python libre qui génère des **microstructures
 triphasées périodiques** (matrice, fibres, pores sphériques) pour
@@ -193,6 +194,10 @@ Normandie, UNICAEN, CNRS, Caen, France.
 ## Citation
 
 Merci de citer le logiciel avec sa version (voir [CITATION.cff](CITATION.cff)).
+Chaque version est archivée sur Zenodo : https://doi.org/10.5281/zenodo.25051554
+désigne toutes les versions, et chaque version a son propre DOI
+(10.5281/zenodo.25051553 pour la 7.1.0). Les enregistrements des VER des benchmarks
+sont archivés à l'adresse https://doi.org/10.5281/zenodo.25052917.
 L'algorithme de placement constructif (CSAW) de l'étape 1 a été décrit pour la
 première fois dans :
 

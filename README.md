@@ -9,6 +9,7 @@
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
 [![tests](https://github.com/dev7cd/fps/actions/workflows/tests.yml/badge.svg)](https://github.com/dev7cd/fps/actions/workflows/tests.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25051554.svg)](https://doi.org/10.5281/zenodo.25051554)
 
 **FPS** is an open-source Python package that generates **periodic three-phase
 microstructures** made of a matrix, fibers and spherical pores, for computational
@@ -625,6 +626,10 @@ python benchmarks/render_cad_mesh.py --help    # CAD and mesh views with section
 
 If you use FPS in your research, please cite the software with its version (see
 [CITATION.cff](CITATION.cff); GitHub's *Cite this repository* button exports it).
+Every release is archived on Zenodo: https://doi.org/10.5281/zenodo.25051554 refers
+to all versions, and each version has its own DOI (10.5281/zenodo.25051553 for
+7.1.0). The records of the benchmark RVEs are archived at
+https://doi.org/10.5281/zenodo.25052917.
 The constructive placement algorithm (CSAW) used in Stage 1 was first described in:
 
 ```bibtex
