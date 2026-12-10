@@ -85,7 +85,7 @@ python main.py --dims 1 1 1 --vf 0.30 --radius 0.02 --seed 7 \
 ```
 
 Avec la trajectoire par défaut (29 à 30 points de contrôle, pas de 0,053), les
-fibres mesurent environ 1,53, soit *L/D* ≈ 38 pour `--radius 0.02` ; le rapport
+fibres mesurent environ 1,55 (longueur d'arc), soit *L/D* ≈ 39 pour `--radius 0.02` ; le rapport
 d'aspect se règle avec `--min_pts`, `--max_pts`, `--step` et `--radius`.
 `python main.py --help` liste tous les paramètres et leurs valeurs par défaut.
 
@@ -97,7 +97,7 @@ d'aspect se règle avec `--min_pts`, `--max_pts`, `--step` et `--radius`.
 | `{prefix}_parametric.json` | arguments CLI complets, versions logicielles, durées des phases, statistiques, points de contrôle et rayons des fibres, pores, bloc `validity` |
 | `{prefix}_roots.csv`, `{prefix}_full_periodic.csv` | points de contrôle des fibres racines / avec images périodiques |
 | `{prefix}_voxelmap.npy`, `{prefix}_slice****.pgm` | grille voxel uint8 (matrice 0, fibre 128, pore 255) et coupes PGM |
-| `{prefix}.step`, `{prefix}.msh` | CAO et maillage Gmsh (sauf `--no_mesh`) |
+| `{prefix}.step`, `{prefix}.msh` | CAO et maillage Gmsh (sauf `--no_mesh`) ; groupes physiques `MATRIX`, `INCLUSIONS` (fibres) et `PORES` |
 | `{prefix}.bdf`, `{prefix}.inp` | Nastran (`--nastran`), Abaqus voxel (`--abaqus`) |
 | `{prefix}_export_check.json` | contrôle des exports CAO et maillage |
 
@@ -123,13 +123,56 @@ d'aspect se règle avec `--min_pts`, `--max_pts`, `--step` et `--radius`.
   python regenerate.py RVE_UD_30_parametric.json --res_fft 512 --no_mesh --output RVE_UD_30_512
   ```
 
+## Cibles non atteintes
+
+Quand une cible ne peut pas être atteinte, FPS n'échoue pas : il exporte le VER
+admissible obtenu, affiche un avertissement et écrit dans l'enregistrement
+paramétrique, sous `targets`, les valeurs demandées et atteintes avec un indicateur
+`met`.
+
+- **Fibres.** Le placement séquentiel s'arrête après `--max_attempts` échecs
+  consécutifs. La densification s'arrête ensuite à la cible, quand une passe
+  n'arrive plus à insérer une seule fibre de plus (empilement saturé), ou après
+  `--opt_iters` passes. Augmenter `--opt_iters` n'aide que dans ce dernier cas ;
+  sinon il faut changer la forme des fibres (plus courtes ou plus droites, cellule
+  plus grande devant leur longueur, `--min_bend_ratio` ou `--clearance` plus petits).
+- **Pores.** Les pores sont insérés un par un et jamais déplacés. Après 50 rejets
+  consécutifs, le rayon est tiré avec une moyenne qui décroît progressivement
+  jusqu'à 0,3 × `--void_mean`, et l'insertion s'arrête après 30 000 tentatives. Dans
+  un empilement dense, les pores sont donc plus petits que demandé : avec 30 % de
+  fibres, leur rayon moyen est inférieur de 8 à 21 % à `--void_mean` pour 1 à 5 % de
+  pores, et 5 % n'est pas atteint (3,8 à 4,2 % sur trois graines).
+
+Dans tous les cas, les deux audits bloquants portent sur ce qui est exporté : une
+cible non atteinte ne produit jamais un VER invalide. Détails dans le
+[README anglais](README.md#targets-not-reached).
+
+## Tests
+
+`pytest` exécute 324 tests, lancés par GitHub Actions à chaque pull request et à
+chaque push sur `main` (Linux avec Python 3.9, 3.11, 3.12 et 3.13 ; macOS et
+Windows avec Python 3.12).
+
+| Domaine | Ce qui est vérifié | Tests |
+|---------|--------------------|------:|
+| Géométrie des lignes moyennes | borne spline-échantillons valable en tout point d'une évaluation dense, borne de courbure, longueurs d'arc, arcs de Bézier de la CAO identiques à la spline, repères de Bishop, rayon de courbure et absence d'auto-contact maintenus par la génération et la densification | 76 |
+| Détection de collision pendant la génération | distances segment-segment et polyligne-polyligne dans des configurations connues, image minimale, jeu ; table de hachage spatiale | 48 |
+| Génération | valeurs par défaut, repliement dans la cellule et images fantômes, fin du retour arrière de la CSAW, fenêtre de cellule, densification, pores | 66 |
+| Audit final | noyau de distance contre un oracle rationnel exact, images périodiques contre un balayage exhaustif des décalages dans [-3, 3]³, verdict `undetermined` motivé pour toute entrée indécidable, code de sortie 1 sans export en cas d'échec, plis et auto-contact à verdict connu, empreintes SHA-256 recalculées, cas pore-pore, pore-fibre et pore-face | 85 |
+| Descripteurs | distances au plus proche voisin, K de Ripley, g(r), Voronoï sur des grilles régulières et des processus de Poisson | 12 |
+| Exports | STEP sans géométrie libre, pores dans leur propre groupe `PORES`, contrôle des exports avec temps et qualité des éléments, export Abaqus (un C3D8 par voxel, ensembles, équations de périodicité), refus des sections non circulaires par le voxeliseur | 24 |
+| Reproductibilité | même graine, même VER bit à bit ; `regenerate.py` refait tous les exports ; les enregistrements des deux VER de l'article reconstruisent leur géométrie auditée, y compris sous macOS (arm64) | 13 |
+
+Le détail par fichier est dans le [README anglais](README.md#tests).
+
 ## Performance
 
-Mesuré avec FPS v7.0.0 sur un portable (Intel Core i5-1335U), un fil d'exécution par
-VER, cellule unité, `--radius 0.02`, trajectoire par défaut (*L/D* ≈ 38) : 26 fibres
-à V_f = 5 % en ≈ 5 s, 104 fibres à 20 % en ≈ 3 min, 155 fibres à 30 % en ≈ 19 min.
-Le placement séquentiel seul cale vers V_f ≈ 23 %. Scripts et résultats bruts :
-`benchmarks/` (détail dans le [README anglais](README.md#performance)).
+Mesuré avec FPS v7.1.0 sur un portable (Intel Core i5-1335U), un fil d'exécution par
+VER, cellule unité, `--radius 0.02`, trajectoire par défaut (*L/D* ≈ 39) : 26 fibres
+à V_f = 5 % en ≈ 4 s, 103 fibres à 20 % en ≈ 3 min, 155 fibres à 30 % en ≈ 13 min.
+Le placement séquentiel seul cale vers V_f ≈ 17 %. Le voxeliseur prend 0,42 s pour
+une grille 256³ et 1,9 s pour 512³. Scripts et résultats bruts : `benchmarks/`
+(détail dans le [README anglais](README.md#performance)).
 
 ## Interface graphique
 

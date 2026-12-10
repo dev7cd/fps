@@ -148,7 +148,7 @@ python main.py --dims 1 1 1 --vf 0.05 --radius 0.02 --seed 42
 ```
 
 With the default trajectory (29–30 control points, step 0.053) the fibers are
-about 1.53 long, i.e. *L/D* ≈ 38 for `--radius 0.02`; the aspect ratio is set by
+about 1.55 long (arc length), i.e. *L/D* ≈ 39 for `--radius 0.02`; the aspect ratio is set by
 `--min_pts`, `--max_pts`, `--step` and `--radius`.
 
 ### Advanced example (dense, oriented, porous RVE with full export)
@@ -254,7 +254,7 @@ only, and regenerate the mesh later (see [Reproducibility](#reproducibility)).
 | `{prefix}_voxelmap.npy` | 3D uint8 grid (matrix=0, fiber=128, pore=255) |
 | `{prefix}_slice****.pgm` | 2D z-slices of the voxel grid (PGM P2, grey levels 0/128/255) |
 | `{prefix}.step` | CAD geometry (OpenCASCADE) |
-| `{prefix}.msh` | finite-element mesh (Gmsh v4) |
+| `{prefix}.msh` | finite-element mesh (Gmsh v4), physical groups `MATRIX` (2), `INCLUSIONS` (1, fibers) and `PORES` (3, when there are pores) |
 | `{prefix}.bdf` | Nastran Bulk Data (with `--nastran`) |
 | `{prefix}.inp` | Abaqus voxel mesh, one C3D8 per voxel (with `--abaqus`) |
 | `{prefix}_export_check.json` | Check of the CAD and mesh exports (`passed` or `failed`) |
@@ -263,8 +263,9 @@ only, and regenerate the mesh later (see [Reproducibility](#reproducibility)).
 
 After meshing, `GmshExporter` checks that every tube was built, that the STEP holds
 one solid per exported volume and no loose geometry (Abaqus imports it as empty
-bodies), that the mesh volumes of `MATRIX` and `INCLUSIONS` fill the box exactly and,
-without pores, that the inclusion volume is within 5 % of the real fiber volume.
+bodies), that the mesh volumes of `MATRIX`, `INCLUSIONS` and `PORES` fill the box
+exactly, and that the volumes of `INCLUSIONS` (fibers only) and `PORES` are within 5 %
+of the real fiber volume and of the volume of the spheres.
 Volumes are measured on the mesh: `occ.getMass` is too inaccurate on the trimmed
 swept faces. On failure, `{prefix}_export_check.json` gives the cause and `main.py`
 exits with code 1. In Abaqus, import the STEP as one part per body.
@@ -341,6 +342,38 @@ export. The audit does not call the porosity generator's own test.
 The generation detector (`collision/detector_math.py`) is unchanged; its
 absolute threshold can overestimate the distance between short or nearly
 parallel segments, which is why the final audit uses its own kernel.
+
+### Targets not reached
+
+FPS does not fail when a target cannot be reached: it exports the admissible RVE it
+obtained, prints a warning, and writes under `targets` in the parametric record the
+requested and reached values with a flag `met` (here, a pore fraction of 5 % asked
+with 30 % of fibers):
+
+```json
+"targets": {
+  "fiber_volume_fraction": {"requested": 0.30, "reached": 0.3011, "met": true},
+  "pore_volume_fraction":  {"requested": 0.05, "reached": 0.0416, "met": false}
+}
+```
+
+- **Fibers.** Sequential placement (Stage 1) stops after `--max_attempts`
+  consecutive failures. Densification (Stage 2) then stops at the target, when a
+  round fails to insert even a single extra fiber (the packing is saturated), when
+  no fiber can be spawned, or after `--opt_iters` rounds. Raising `--opt_iters` helps
+  only in the last case; otherwise the fiber shape must change (shorter or
+  straighter fibers, a larger cell relative to the fiber length, a smaller
+  `--min_bend_ratio` or `--clearance`).
+- **Pores.** Pores are inserted one at a time and never moved. After 50 consecutive
+  rejections the radius is drawn with a mean that decreases progressively to
+  0.3 × `--void_mean`, and insertion stops after 30 000 attempts. In a dense fiber
+  packing, the pores therefore come out smaller than requested: with 30 % of fibers,
+  their mean radius is 8 to 21 % below `--void_mean` for 1 to 5 % of pores, and 5 %
+  is not reached (3.8 to 4.2 % over three seeds). Check the pore radii in the record
+  when the fiber fraction is high.
+
+Either way, both blocking audits run on what is exported; a target that is not met
+never produces an invalid RVE.
 
 ## Algorithms
 
@@ -536,23 +569,41 @@ python gui.py      # or: fps-gui
 
   Options that shape the geometry (`--vf`, `--radius`, `--seed`, ...) are refused.
 
+## Tests
+
+`pytest` runs 324 tests. GitHub Actions runs them for every pull request
+and push to `main`, under Linux with Python 3.9, 3.11, 3.12 and 3.13, and under macOS and
+Windows with Python 3.12. They are grouped as follows.
+
+| Area | Test files (`tests/test_*.py`) | What is checked | Tests |
+|------|-------------------------------|-----------------|------:|
+| Centerline geometry | `geometry_spline`, `geometry_curves`, `geometry_frames`, `geometry_sections`, `spline_constraints` | the spline-to-sample bound holds at every point of a dense evaluation of the spline and stays tight; the curvature bound dominates the exact curvature; arc lengths agree with a fine polyline; the Bezier spans given to the CAD kernel reproduce the spline exactly; Bishop frames are orthonormal and twist-free; generation and densification keep the radius of curvature above `--min_bend_ratio` × r and no fiber touches its own distant parts | 76 |
+| Collision detection during generation | `detector_math`, `collision_detector`, `grid_structure` | segment and polyline distances in known configurations (crossing, parallel, collinear, T-shaped), minimum image, clearance; insertion, removal and neighbour queries of the spatial hash, ghosts included | 48 |
+| Generation | `config`, `generation_periodicity`, `generator_backtracking`, `window`, `optimizer_dynamic`, `generation_porosity`, `void`, `void_intersect` | defaults and radius estimate; wrapping into the cell and ghost images at faces, edges and corners; termination of the CSAW backtracking; cell window (no tube nearly tangent to a face); the densifier separates overlapping pairs and self-image contacts and keeps the step and the fiber length; pores inside the cell, disjoint and reproducible; sphere tests | 66 |
+| Final audit | `audit_distance`, `audit_periodic`, `audit_domain`, `audit_orchestration`, `audit_spline_checks`, `audit_hashes`, `pore_audit`, `validation_topology` | the distance kernel against an exact rational oracle (tolerance 1e-12 × segment length, after translation, swap and reversal of the segments); periodic images against a brute-force scan of every shift in [-3, 3]³ (contacts through faces, edges and corners of a non-cubic box, a fiber meeting its own image); every input the audit cannot decide is `undetermined`, with its cause; on `failed` or `undetermined`, `main.py` exits with code 1 before any export and leaves earlier files intact; folds, self-contact and the spline-to-sample bound on configurations whose verdict is known in closed form; both SHA-256 hashes recomputed independently; pore–pore, pore–fiber and pore–face cases | 85 |
+| Descriptors | `validation_statistics` | nearest-neighbour distances, Ripley's K, g(r) and Voronoi statistics on regular grids and Poisson patterns | 12 |
+| Exports | `gmsh_exporter`, `abaqus_exporter`, `voxelizer_sections` | on a curved fiber crossing a face: STEP without loose geometry, no fiber piece in `MATRIX`, pores in their own group `PORES`, export-check record with stage times, element quality and phase volumes; Abaqus: one C3D8 per voxel, phase, face and corner sets, periodic equations satisfied by periodic displacement fields; the voxeliser refuses non-circular sections | 24 |
+| Reproducibility | `reproducibility`, `examples` | the same seed gives the same RVE bit for bit; the record stores the arguments, the pores and the software versions; `regenerate.py` rebuilds every export; the records of the two example RVEs of the article still rebuild their audited geometry, also on macOS (arm64) | 13 |
+
 ## Performance
 
-Measured with FPS v7.0.0 on a laptop (Intel Core i5-1335U, Linux, Python 3.13),
+Measured with FPS v7.1.0 on a laptop (Intel Core i5-1335U, Linux, Python 3.13),
 each RVE generated by a single thread, unit cell, `--radius 0.02` and default
-trajectory (*L/D* ≈ 38), three seeds per point:
+trajectory (*L/D* ≈ 39), three seeds per point:
 
 | Target V_f | Fibers | Generation time (placement + densification + audit) |
 |-----------|--------|------------------------------------------------------|
-| 5 %  | 26  | ≈ 5 s |
-| 10 % | 52  | ≈ 23 s |
-| 20 % | 104 | ≈ 3 min |
-| 25 % | 130 | ≈ 8 min |
-| 30 % | 155 | ≈ 19 min |
+| 5 %  | 26  | ≈ 4 s |
+| 10 % | 52  | ≈ 26 s |
+| 15 % | 78  | ≈ 1 min |
+| 20 % | 103 | ≈ 3 min |
+| 25 % | 129 | ≈ 5.5 min |
+| 30 % | 155 | ≈ 13 min (9 to 19 min) |
 
-Sequential placement alone stalls at V_f ≈ 23 %; beyond it the collective
-rearrangement does the work. The voxeliser takes 11 s for a 128³ grid, 81 s for
-256³ and 10 min for 512³ on the 30 % RVE (cost ≈ N^2.8).
+Sequential placement alone stalls at V_f ≈ 17 %; beyond it the collective
+rearrangement does the work. All 18 RVEs reached their target and passed the audit,
+with less than 0.5 GB of memory. The voxeliser takes 0.12 s for a 128³ grid, 0.42 s
+for 256³ and 1.9 s for 512³ on the 30 % RVE.
 
 `benchmarks/` holds the scripts that produce these numbers and the figures of the
 article, and their raw results (`benchmarks/results/`, with the machine description):
@@ -562,6 +613,7 @@ python benchmarks/run_generation.py --jobs 3             # time of each phase vs
 python benchmarks/run_voxelizer.py benchmarks/results/rves/vf30_s1_parametric.json
 python benchmarks/plot_figures.py performance --out figures/
 python benchmarks/render_rve.py RVE_UD_30_parametric.json --out figures/   # 3D views before/after periodisation (needs pyvista)
+python benchmarks/render_cad_mesh.py --help    # CAD and mesh views with sections of the mesh (needs pyvista, STEP and .msh)
 ```
 
 ## Documentation
