@@ -26,7 +26,7 @@
  <tr style="height: 56px;">
   <td id="projectalign" style="padding-left: 0.5em;">
    <div id="projectname">Fiber Packing System
-   &#160;<span id="projectnumber">v7.0.0</span>
+   &#160;<span id="projectnumber">v7.1.0</span>
    </div>
    <div id="projectbrief">3D Microstructure Generator for Fiber Composites</div>
   </td>
@@ -107,6 +107,9 @@ def&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../..
 <tr class="memitem:a15d7fec8aad02a7c20edeae1601e44f3"><td class="memItemLeft" align="right" valign="top">def&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d4/d8d/audit__distance_8py.html#a15d7fec8aad02a7c20edeae1601e44f3">validation.audit_distance.periodic_polyline_distance</a> (p1, p2, Lx, Ly, Lz, same_fiber)</td></tr>
 <tr class="memdesc:a15d7fec8aad02a7c20edeae1601e44f3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Minimum distance between polyline p1 and all periodic images of p2.  <a href="../../d4/d8d/audit__distance_8py.html#a15d7fec8aad02a7c20edeae1601e44f3">More...</a><br /></td></tr>
 <tr class="separator:a15d7fec8aad02a7c20edeae1601e44f3"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a5b42cff1848b290210160a65e3bf6da4"><td class="memItemLeft" align="right" valign="top">def&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d4/d8d/audit__distance_8py.html#a5b42cff1848b290210160a65e3bf6da4">validation.audit_distance.self_polyline_distance</a> (p, arc, window)</td></tr>
+<tr class="memdesc:a5b42cff1848b290210160a65e3bf6da4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Minimum distance between distant parts of one polyline, untranslated.  <a href="../../d4/d8d/audit__distance_8py.html#a5b42cff1848b290210160a65e3bf6da4">More...</a><br /></td></tr>
+<tr class="separator:a5b42cff1848b290210160a65e3bf6da4"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="var-members"></a>
 Variables</h2></td></tr>
@@ -193,13 +196,50 @@ float&#160;</td><td class="memItemRight" valign="bottom"><b>validation.audit_dis
 
 </div>
 </div>
+<a id="a5b42cff1848b290210160a65e3bf6da4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5b42cff1848b290210160a65e3bf6da4">&#9670;&nbsp;</a></span>self_polyline_distance()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">def validation.audit_distance.self_polyline_distance </td>
+          <td>(</td>
+          <td class="paramtype">&#160;</td>
+          <td class="paramname"><em>p</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">&#160;</td>
+          <td class="paramname"><em>arc</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">&#160;</td>
+          <td class="paramname"><em>window</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Minimum distance between distant parts of one polyline, untranslated. </p>
+<p>Segment pairs (i, j), i &lt; j, are examined when their arc-length separation arc[j] - arc[i + 1] is at least <code>window</code>; closer pairs are covered by the curvature check. </p><dl class="section return"><dt>Returns</dt><dd>(distance, segment i, segment j); distance = inf if no pair qualifies. </dd></dl>
+
+</div>
+</div>
 </div><!-- contents -->
 </div><!-- doc-content -->
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="../../dir_5f7b51b95acf1d521665910b610534f1.html">validation</a></li><li class="navelem"><a class="el" href="../../d4/d8d/audit__distance_8py.html">audit_distance.py</a></li>
-    <li class="footer">Generated on Tue Nov 17 2026 19:32:33 for Fiber Packing System by <a href="https://www.doxygen.org/index.html"><img class="footer" src="../../doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.9.1 </li>
+    <li class="footer">Generated on Thu Dec 10 2026 13:21:14 for Fiber Packing System by <a href="https://www.doxygen.org/index.html"><img class="footer" src="../../doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.9.1 </li>
   </ul>
 </div>
 </body>

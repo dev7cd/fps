@@ -1,0 +1,4 @@
+<map id="core.fiber.Fiber.centerline_length" name="core.fiber.Fiber.centerline_length">
+<area shape="rect" id="node1" title="Arc length of the spline centerline (Gauss&#45;Legendre quadrature)." alt="" coords="196,5,383,47"/>
+<area shape="rect" id="node2" href="$d9/d6e/classcore_1_1fiber_1_1Fiber.html#ab690d0481e4a25ea315a0e283ec158d5" title="Computes the real volume of the fiber without end caps." alt="" coords="5,5,148,47"/>
+</map>

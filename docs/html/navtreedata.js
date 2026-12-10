@@ -44,7 +44,7 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "annotated.html",
-"db/d73/classtests_1_1test__geometry__sections_1_1TestSuperEllipticalSection.html#af8c15b97fbc0e4d7a5bd15054fea1ca2"
+"d9/dcb/classtests_1_1test__detector__math_1_1TestMinDistSegmentsNumba.html#a65a2150d3bbf6175f5931e9eb25d0e2d"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronisation';

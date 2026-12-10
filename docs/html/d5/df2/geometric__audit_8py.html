@@ -26,7 +26,7 @@
  <tr style="height: 56px;">
   <td id="projectalign" style="padding-left: 0.5em;">
    <div id="projectname">Fiber Packing System
-   &#160;<span id="projectnumber">v7.0.0</span>
+   &#160;<span id="projectnumber">v7.1.0</span>
    </div>
    <div id="projectbrief">3D Microstructure Generator for Fiber Composites</div>
   </td>
@@ -110,14 +110,14 @@ Functions</h2></td></tr>
 <tr class="separator:a13c2addc168079f33c1586157a812b95"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a761135e45d8908a855e97d46db813b71"><td class="memItemLeft" align="right" valign="top">def&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d5/df2/geometric__audit_8py.html#a761135e45d8908a855e97d46db813b71">validation.geometric_audit.fps_provenance</a> ()</td></tr>
 <tr class="separator:a761135e45d8908a855e97d46db813b71"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a0ab98d3154075d9f3179cd11c6b27bf9"><td class="memItemLeft" align="right" valign="top">def&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d5/df2/geometric__audit_8py.html#a0ab98d3154075d9f3179cd11c6b27bf9">validation.geometric_audit.audited_geometry_sha256</a> (fib_sha, box_dims, linear_fallback_ids, commit)</td></tr>
-<tr class="separator:a0ab98d3154075d9f3179cd11c6b27bf9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ace46c83ab082f180bef427d05c79b587"><td class="memItemLeft" align="right" valign="top">def&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d5/df2/geometric__audit_8py.html#ace46c83ab082f180bef427d05c79b587">validation.geometric_audit.audited_geometry_sha256</a> (fib_sha, box_dims, commit)</td></tr>
+<tr class="separator:ace46c83ab082f180bef427d05c79b587"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ac16f4fbaf92e18426ff88c4fdb07238e"><td class="memItemLeft" align="right" valign="top">def&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d5/df2/geometric__audit_8py.html#ac16f4fbaf92e18426ff88c4fdb07238e">validation.geometric_audit.audit</a> (fibers, box_dims, requested, section_type='circular', generate_porosity=False)</td></tr>
 <tr class="memdesc:ac16f4fbaf92e18426ff88c4fdb07238e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Final audit of the fibers transmitted to the exports.  <a href="../../d5/df2/geometric__audit_8py.html#ac16f4fbaf92e18426ff88c4fdb07238e">More...</a><br /></td></tr>
 <tr class="separator:ac16f4fbaf92e18426ff88c4fdb07238e"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ad91eaadb7805cb2ea19713b4b0020f1b"><td class="memItemLeft" align="right" valign="top">def&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d5/df2/geometric__audit_8py.html#ad91eaadb7805cb2ea19713b4b0020f1b">validation.geometric_audit.audit_pores</a> (fibers, voids, box_dims)</td></tr>
-<tr class="memdesc:ad91eaadb7805cb2ea19713b4b0020f1b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Blocking audit of the spherical pores, run after porosity generation.  <a href="../../d5/df2/geometric__audit_8py.html#ad91eaadb7805cb2ea19713b4b0020f1b">More...</a><br /></td></tr>
-<tr class="separator:ad91eaadb7805cb2ea19713b4b0020f1b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:acd7930a2e9c54b60b5057918eec34e99"><td class="memItemLeft" align="right" valign="top">def&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d5/df2/geometric__audit_8py.html#acd7930a2e9c54b60b5057918eec34e99">validation.geometric_audit.audit_pores</a> (fibers, voids, box_dims, required_gap=0.0)</td></tr>
+<tr class="memdesc:acd7930a2e9c54b60b5057918eec34e99"><td class="mdescLeft">&#160;</td><td class="mdescRight">Blocking audit of the spherical pores, run after porosity generation.  <a href="../../d5/df2/geometric__audit_8py.html#acd7930a2e9c54b60b5057918eec34e99">More...</a><br /></td></tr>
+<tr class="separator:acd7930a2e9c54b60b5057918eec34e99"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab5cee148e7c06aac78d6709e1d743791"><td class="memItemLeft" align="right" valign="top">def&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d5/df2/geometric__audit_8py.html#ab5cee148e7c06aac78d6709e1d743791">validation.geometric_audit.attach_pore_audit</a> (validity, pore_result)</td></tr>
 <tr class="memdesc:ab5cee148e7c06aac78d6709e1d743791"><td class="mdescLeft">&#160;</td><td class="mdescRight">Adds the pore audit to a validity record; a refused pore audit turns the record into a refusal.  <a href="../../d5/df2/geometric__audit_8py.html#ab5cee148e7c06aac78d6709e1d743791">More...</a><br /></td></tr>
 <tr class="separator:ab5cee148e7c06aac78d6709e1d743791"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -134,11 +134,11 @@ Variables</h2></td></tr>
 string&#160;</td><td class="memItemRight" valign="bottom"><b>validation.geometric_audit.SCHEMA_VERSION</b> = 'fps-validity-1'</td></tr>
 <tr class="separator:a25ac66bed30dd9bbcc1e303c0bdfd381"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a3ee82dc61f8a4f13ecd0c952488da515"><td class="memItemLeft" align="right" valign="top"><a id="a3ee82dc61f8a4f13ecd0c952488da515"></a>
-string&#160;</td><td class="memItemRight" valign="bottom"><b>validation.geometric_audit.HASH_RULE_VERSION</b> = 'fps-audited-geometry-1'</td></tr>
+string&#160;</td><td class="memItemRight" valign="bottom"><b>validation.geometric_audit.HASH_RULE_VERSION</b> = 'fps-audited-geometry-2'</td></tr>
 <tr class="separator:a3ee82dc61f8a4f13ecd0c952488da515"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ab6f454255d7c398b56e721b26ddce2ba"><td class="memItemLeft" align="right" valign="top"><a id="ab6f454255d7c398b56e721b26ddce2ba"></a>
-int&#160;</td><td class="memItemRight" valign="bottom"><b>validation.geometric_audit.NUM_POINTS</b> = 100</td></tr>
-<tr class="separator:ab6f454255d7c398b56e721b26ddce2ba"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7916b92cb3ec4eb3389c2c0da46faac8"><td class="memItemLeft" align="right" valign="top"><a id="a7916b92cb3ec4eb3389c2c0da46faac8"></a>
+int&#160;</td><td class="memItemRight" valign="bottom"><b>validation.geometric_audit.N_CLOSEST</b> = 10</td></tr>
+<tr class="separator:a7916b92cb3ec4eb3389c2c0da46faac8"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a9d5f8ef11e9102d80cd055f9dcbb25e0"><td class="memItemLeft" align="right" valign="top"><a id="a9d5f8ef11e9102d80cd055f9dcbb25e0"></a>
 int&#160;</td><td class="memItemRight" valign="bottom"><b>validation.geometric_audit.SEGMENT_C2_MIN</b> = 1e-12</td></tr>
 <tr class="separator:a9d5f8ef11e9102d80cd055f9dcbb25e0"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -167,11 +167,16 @@ int&#160;</td><td class="memItemRight" valign="bottom"><b>validation.geometric_a
 <p>Status of an attempt, written to <code>&lt;prefix&gt;_validity.json</code>:</p>
 <ul>
 <li><code>passed</code>: computed minimum clearance &gt;= requested clearance, within the declared scope (contact allowed when the requested clearance is zero);</li>
-<li><code>failed</code>: envelope intersection or insufficient clearance;</li>
+<li><code>failed</code>: envelope intersection, insufficient clearance, a fiber meeting itself, or a radius of curvature that does not exceed the fiber radius;</li>
 <li><code>undetermined</code>: unusable input, audit error or domain not covered.</li>
 </ul>
-<p>Only <code>passed</code> allows the exports. Scope: a sufficient condition for the tubes of the sampled centerline (flat-ended cylinders per segment plus vertex sectors, as rasterised by export/voxelizer.py) to be disjoint, for the audit kernel <a class="el" href="../../d4/d8d/audit__distance_8py.html" title="Distance kernel of the final geometric audit (F03), independent of the collision detector used during...">validation/audit_distance.py</a> qualified by the V1 tests. The continuous spline, self-intersections of a fiber with itself (zero shift), the separation of fibers in the voxel grid and non-circular sections are not covered. Margins are fiber-axis distances minus the sum of radii, in the length unit of the box.</p>
-<p>Spherical pores are generated after this audit; <a class="el" href="../../d5/df2/geometric__audit_8py.html#ad91eaadb7805cb2ea19713b4b0020f1b" title="Blocking audit of the spherical pores, run after porosity generation.">audit_pores()</a> then checks, as a second blocking step, that they overlap neither one another nor any fiber (periodic images included) before anything is exported. </p>
+<p>Only <code>passed</code> allows the exports. Audited object: for every fiber, the tube of radius r swept along its spline centerline (<a class="el" href="../../d4/dfa/spline_8py.html" title="Exact geometry of a fiber centerline (uniform Catmull-Rom spline) and the bounds that tie it to its s...">geometry/spline.py</a>), with flat ends, which is the solid the CAD export builds. The spline is examined through its samples: segment-to-segment distances (<a class="el" href="../../d4/d8d/audit__distance_8py.html" title="Distance kernel of the final geometric audit (F03), independent of the collision detector used during...">validation/audit_distance.py</a>) are reduced by a rigorous bound delta of the spline-to-polyline distance, computed again here (<a class="el" href="../../de/d48/audit__spline_8py.html" title="Spline quantities of the final audit, computed without geometry/spline.py.">validation/audit_spline.py</a>), so that </p><pre class="fragment">gap = distance between samples - (r_i + delta_i) - (r_j + delta_j)
+</pre><p> is a lower bound of the gap between the spline tubes. Three checks:</p><ul>
+<li>pairs of fibers, over every periodic image that can hold the minimum, and a fiber against its own non-zero images;</li>
+<li>a fiber against its own distant parts (zero shift), for segment pairs at least pi r apart along the arc;</li>
+<li>the certified curvature bound kappa of every span: kappa r &lt; 1, so that the tube does not fold. With the previous check this makes the tube embedded (reach &gt;= r), which is also the condition for its volume to be pi r^2 times the arc length (Pappus), the value written in the records. The separation of fibers in the voxel grid and non-circular sections are not covered. Margins are in the length unit of the box.</li>
+</ul>
+<p>Spherical pores are generated after this audit; <a class="el" href="../../d5/df2/geometric__audit_8py.html#acd7930a2e9c54b60b5057918eec34e99" title="Blocking audit of the spherical pores, run after porosity generation.">audit_pores()</a> then checks, as a second blocking step, that they overlap neither one another nor any fiber (periodic images included) before anything is exported. </p>
 </div><h2 class="groupheader">Function Documentation</h2>
 <a id="ab5cee148e7c06aac78d6709e1d743791"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ab5cee148e7c06aac78d6709e1d743791">&#9670;&nbsp;</a></span>attach_pore_audit()</h2>
@@ -203,7 +208,7 @@ int&#160;</td><td class="memItemRight" valign="bottom"><b>validation.geometric_a
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">validity</td><td>Record built by <a class="el" href="../../d5/df2/geometric__audit_8py.html#a640cd4aae96d5cf0b94abe6211be3ba2">build_record()</a> for the fibers (status <code>passed</code>). </td></tr>
-    <tr><td class="paramname">pore_result</td><td>Result of <a class="el" href="../../d5/df2/geometric__audit_8py.html#ad91eaadb7805cb2ea19713b4b0020f1b" title="Blocking audit of the spherical pores, run after porosity generation.">audit_pores()</a>. </td></tr>
+    <tr><td class="paramname">pore_result</td><td>Result of <a class="el" href="../../d5/df2/geometric__audit_8py.html#acd7930a2e9c54b60b5057918eec34e99" title="Blocking audit of the spherical pores, run after porosity generation.">audit_pores()</a>. </td></tr>
   </table>
   </dd>
 </dl>
@@ -260,8 +265,8 @@ int&#160;</td><td class="memItemRight" valign="bottom"><b>validation.geometric_a
 
 </div>
 </div>
-<a id="ad91eaadb7805cb2ea19713b4b0020f1b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad91eaadb7805cb2ea19713b4b0020f1b">&#9670;&nbsp;</a></span>audit_pores()</h2>
+<a id="acd7930a2e9c54b60b5057918eec34e99"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acd7930a2e9c54b60b5057918eec34e99">&#9670;&nbsp;</a></span>audit_pores()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -282,7 +287,13 @@ int&#160;</td><td class="memItemRight" valign="bottom"><b>validation.geometric_a
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">&#160;</td>
-          <td class="paramname"><em>box_dims</em>&#160;</td>
+          <td class="paramname"><em>box_dims</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">&#160;</td>
+          <td class="paramname"><em>required_gap</em> = <code>0.0</code>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -293,11 +304,12 @@ int&#160;</td><td class="memItemRight" valign="bottom"><b>validation.geometric_a
 </div><div class="memdoc">
 
 <p>Blocking audit of the spherical pores, run after porosity generation. </p>
-<p>Every pore must be disjoint from every other pore and from every fiber, periodic images included (contact within a round-off tolerance is allowed). </p><dl class="params"><dt>Parameters</dt><dd>
+<p>Every pore must stay at least <code>required_gap</code> away from every other pore and every fiber, periodic images included, and its surface at least <code>required_gap</code> away from each face plane, whether the pore crosses the face or not: a face that nearly touches a pore, or cuts a very thin cap off it, leaves a sliver that no tetrahedral mesh can follow. A round-off tolerance is allowed. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">fibers</td><td>Final fibers (roots), already audited by <a class="el" href="../../d5/df2/geometric__audit_8py.html#ac16f4fbaf92e18426ff88c4fdb07238e" title="Final audit of the fibers transmitted to the exports.">audit()</a>. </td></tr>
     <tr><td class="paramname">voids</td><td>Pores as exported (periodic images included, sharing the identifier of their pore). </td></tr>
     <tr><td class="paramname">box_dims</td><td>Cell dimensions. </td></tr>
+    <tr><td class="paramname">required_gap</td><td>Smallest gap required (generation.porosity_gen.void_gap). </td></tr>
   </table>
   </dd>
 </dl>
@@ -305,8 +317,8 @@ int&#160;</td><td class="memItemRight" valign="bottom"><b>validation.geometric_a
 
 </div>
 </div>
-<a id="a0ab98d3154075d9f3179cd11c6b27bf9"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0ab98d3154075d9f3179cd11c6b27bf9">&#9670;&nbsp;</a></span>audited_geometry_sha256()</h2>
+<a id="ace46c83ab082f180bef427d05c79b587"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ace46c83ab082f180bef427d05c79b587">&#9670;&nbsp;</a></span>audited_geometry_sha256()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -322,12 +334,6 @@ int&#160;</td><td class="memItemRight" valign="bottom"><b>validation.geometric_a
           <td></td>
           <td class="paramtype">&#160;</td>
           <td class="paramname"><em>box_dims</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">&#160;</td>
-          <td class="paramname"><em>linear_fallback_ids</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -528,12 +534,11 @@ The hashes are required for a success: if they cannot be built, a `passed` resul
         </tr>
       </table>
 </div><div class="memdoc">
-<b>Initial value:</b><div class="fragment"><div class="line"><a name="l00001"></a><span class="lineno">    1</span>&#160;=  [<span class="stringliteral">&#39;continuous spline (only the 100-point centerline is audited)&#39;</span>,</div>
-<div class="line"><a name="l00002"></a><span class="lineno">    2</span>&#160;            <span class="stringliteral">&#39;self-intersections of a fiber with itself (zero shift not examined)&#39;</span>,</div>
-<div class="line"><a name="l00003"></a><span class="lineno">    3</span>&#160;            <span class="stringliteral">&#39;exact intersection predicate at flat ends (capsule test: conservative refusals possible)&#39;</span>,</div>
-<div class="line"><a name="l00004"></a><span class="lineno">    4</span>&#160;            <span class="stringliteral">&#39;separation or connectivity of fibers in the voxel grid&#39;</span>,</div>
-<div class="line"><a name="l00005"></a><span class="lineno">    5</span>&#160;            <span class="stringliteral">&#39;periodic exports needing shifts beyond -1/0/+1 (refused as undetermined)&#39;</span>,</div>
-<div class="line"><a name="l00006"></a><span class="lineno">    6</span>&#160;            <span class="stringliteral">&#39;non-circular sections&#39;</span>, <span class="stringliteral">&#39;pores&#39;</span>]</div>
+<b>Initial value:</b><div class="fragment"><div class="line"><a name="l00001"></a><span class="lineno">    1</span>&#160;=  [<span class="stringliteral">&#39;exact intersection predicate at flat ends (capsule test: conservative refusals possible)&#39;</span>,</div>
+<div class="line"><a name="l00002"></a><span class="lineno">    2</span>&#160;            <span class="stringliteral">&#39;surface approximation of the swept tube by the CAD kernel (OpenCASCADE)&#39;</span>,</div>
+<div class="line"><a name="l00003"></a><span class="lineno">    3</span>&#160;            <span class="stringliteral">&#39;separation or connectivity of fibers in the voxel grid&#39;</span>,</div>
+<div class="line"><a name="l00004"></a><span class="lineno">    4</span>&#160;            <span class="stringliteral">&#39;periodic exports needing shifts beyond -1/0/+1 (refused as undetermined)&#39;</span>,</div>
+<div class="line"><a name="l00005"></a><span class="lineno">    5</span>&#160;            <span class="stringliteral">&#39;non-circular sections&#39;</span>, <span class="stringliteral">&#39;pores&#39;</span>]</div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -552,9 +557,12 @@ The hashes are required for a success: if they cannot be built, a `passed` resul
 <div class="line"><a name="l00002"></a><span class="lineno">    2</span>&#160;          <span class="stringliteral">&#39;precision: minimum of the four endpoint-to-segment distances and of the interior candidate; interior &#39;</span></div>
 <div class="line"><a name="l00003"></a><span class="lineno">    3</span>&#160;          <span class="stringliteral">&#39;candidate from n = d1 x d2 (line distance |r.n|/|n|) when |n|^2 &gt; 1e-4 a e, otherwise golden-section &#39;</span></div>
 <div class="line"><a name="l00004"></a><span class="lineno">    4</span>&#160;          <span class="stringliteral">&#39;search of the convex function dist(P(s), segment) down to |ds| &lt;= 1e-14; minimised over every periodic &#39;</span></div>
-<div class="line"><a name="l00005"></a><span class="lineno">    5</span>&#160;          <span class="stringliteral">&#39;image that can hold the minimum; clearance = distance - (r_i + r_j), a fiber against its own non-zero &#39;</span></div>
-<div class="line"><a name="l00006"></a><span class="lineno">    6</span>&#160;          <span class="stringliteral">&#39;images: distance - 2 r_i. Numerical qualification by the V1/V2 tests against an exact rational oracle &#39;</span></div>
-<div class="line"><a name="l00007"></a><span class="lineno">    7</span>&#160;          <span class="stringliteral">&#39;(|d - d_ref| &lt;= 1e-12 max segment length on the tested cases); not a certified floating-point bound&#39;</span>)</div>
+<div class="line"><a name="l00005"></a><span class="lineno">    5</span>&#160;          <span class="stringliteral">&#39;image that can hold the minimum, and between the parts of a fiber at least pi r apart along the arc &#39;</span></div>
+<div class="line"><a name="l00006"></a><span class="lineno">    6</span>&#160;          <span class="stringliteral">&#39;(zero shift); clearance = distance - (r_i + delta_i) - (r_j + delta_j), delta the bound h^2/8 max|C\&#39;\&#39;| &#39;</span></div>
+<div class="line"><a name="l00007"></a><span class="lineno">    7</span>&#160;          <span class="stringliteral">&#39;of the spline-to-sample distance (validation/audit_spline.py). Curvature: certified bound on 64 &#39;</span></div>
+<div class="line"><a name="l00008"></a><span class="lineno">    8</span>&#160;          <span class="stringliteral">&#39;sub-intervals per span, kappa r &lt; 1 required. Numerical qualification of the distance kernel by the &#39;</span></div>
+<div class="line"><a name="l00009"></a><span class="lineno">    9</span>&#160;          <span class="stringliteral">&#39;V1/V2 tests against an exact rational oracle (|d - d_ref| &lt;= 1e-12 max segment length on the tested &#39;</span></div>
+<div class="line"><a name="l00010"></a><span class="lineno">   10</span>&#160;          <span class="stringliteral">&#39;cases); not a certified floating-point bound&#39;</span>)</div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -572,9 +580,11 @@ The hashes are required for a success: if they cannot be built, a `passed` resul
 <b>Initial value:</b><div class="fragment"><div class="line"><a name="l00001"></a><span class="lineno">    1</span>&#160;=  (<span class="stringliteral">&#39;spherical pores grouped by identifier (periodic images must share centre modulo the cell and &#39;</span></div>
 <div class="line"><a name="l00002"></a><span class="lineno">    2</span>&#160;               <span class="stringliteral">&#39;radius); pore-pore: centre distance under the minimum-image convention (exact for points, &#39;</span></div>
 <div class="line"><a name="l00003"></a><span class="lineno">    3</span>&#160;               <span class="stringliteral">&#39;pore diameters below the smallest cell side required) minus the sum of radii; pore-fiber: exact &#39;</span></div>
-<div class="line"><a name="l00004"></a><span class="lineno">    4</span>&#160;               <span class="stringliteral">&#39;point-to-segment distance from the pore centre to the 100-point sampled centerline, over every &#39;</span></div>
-<div class="line"><a name="l00005"></a><span class="lineno">    5</span>&#160;               <span class="stringliteral">&#39;periodic shift whose fiber box can reach the pore, minus pore radius and fiber radius (capsule &#39;</span></div>
-<div class="line"><a name="l00006"></a><span class="lineno">    6</span>&#160;               <span class="stringliteral">&#39;test: a sufficient condition for the flat-ended tube rasterised by the voxelizer)&#39;</span>)</div>
+<div class="line"><a name="l00004"></a><span class="lineno">    4</span>&#160;               <span class="stringliteral">&#39;point-to-segment distance from the pore centre to the sampled spline centerline, over every &#39;</span></div>
+<div class="line"><a name="l00005"></a><span class="lineno">    5</span>&#160;               <span class="stringliteral">&#39;periodic shift whose fiber box can reach the pore, minus pore radius, fiber radius and the &#39;</span></div>
+<div class="line"><a name="l00006"></a><span class="lineno">    6</span>&#160;               <span class="stringliteral">&#39;spline-to-sample bound delta (capsule test: a sufficient condition for the flat-ended tube swept &#39;</span></div>
+<div class="line"><a name="l00007"></a><span class="lineno">    7</span>&#160;               <span class="stringliteral">&#39;along the spline); pore-face: |distance from the centre to the face plane - radius| (gap to the &#39;</span></div>
+<div class="line"><a name="l00008"></a><span class="lineno">    8</span>&#160;               <span class="stringliteral">&#39;face, or depth of the cap a face cuts off); every gap must reach the required gap&#39;</span>)</div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -589,10 +599,11 @@ The hashes are required for a success: if they cannot be built, a `passed` resul
         </tr>
       </table>
 </div><div class="memdoc">
-<b>Initial value:</b><div class="fragment"><div class="line"><a name="l00001"></a><span class="lineno">    1</span>&#160;=  {<span class="stringliteral">&#39;routine&#39;</span>: <span class="stringliteral">&#39;geometry.curves.CatmullRomSpline.interpolate&#39;</span>, <span class="stringliteral">&#39;num_points&#39;</span>: NUM_POINTS, <span class="stringliteral">&#39;alpha&#39;</span>: 0.5,</div>
-<div class="line"><a name="l00002"></a><span class="lineno">    2</span>&#160;            <span class="stringliteral">&#39;form&#39;</span>: <span class="stringliteral">&#39;uniform Catmull-Rom basis per span with ghost end points, then the routine resampling; &#39;</span></div>
-<div class="line"><a name="l00003"></a><span class="lineno">    3</span>&#160;                    <span class="stringliteral">&#39;alpha=0.5 does not make the parameterisation centripetal&#39;</span>,</div>
-<div class="line"><a name="l00004"></a><span class="lineno">    4</span>&#160;            <span class="stringliteral">&#39;linear_fallback&#39;</span>: <span class="stringliteral">&#39;fewer than 4 control points: linear resampling (CatmullRomSpline._linear_resample)&#39;</span>}</div>
+<b>Initial value:</b><div class="fragment"><div class="line"><a name="l00001"></a><span class="lineno">    1</span>&#160;=  {<span class="stringliteral">&#39;rule&#39;</span>: cr_spline.CENTERLINE_RULE,</div>
+<div class="line"><a name="l00002"></a><span class="lineno">    2</span>&#160;            <span class="stringliteral">&#39;curve&#39;</span>: <span class="stringliteral">&#39;uniform Catmull-Rom spline through the control points, ghost end points 2 P0 - P1 and &#39;</span></div>
+<div class="line"><a name="l00003"></a><span class="lineno">    3</span>&#160;                     <span class="stringliteral">&#39;2 Pn-1 - Pn-2 (geometry/spline.py)&#39;</span>,</div>
+<div class="line"><a name="l00004"></a><span class="lineno">    4</span>&#160;            <span class="stringliteral">&#39;samples&#39;</span>: <span class="stringliteral">&#39;t = j/k on every span plus the last point, k = max(4, ceil(max spacing / (0.45 r)))&#39;</span>,</div>
+<div class="line"><a name="l00005"></a><span class="lineno">    5</span>&#160;            <span class="stringliteral">&#39;cad_path&#39;</span>: <span class="stringliteral">&#39;the same spline, one exact cubic Bezier edge per span (geometry.spline.bezier_spans)&#39;</span>}</div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -607,9 +618,9 @@ The hashes are required for a success: if they cannot be built, a `passed` resul
         </tr>
       </table>
 </div><div class="memdoc">
-<b>Initial value:</b><div class="fragment"><div class="line"><a name="l00001"></a><span class="lineno">    1</span>&#160;=  (<span class="stringliteral">&#39;sufficient condition for the tubes of the sampled centerline (flat-ended cylinders per segment and &#39;</span></div>
-<div class="line"><a name="l00002"></a><span class="lineno">    2</span>&#160;         <span class="stringliteral">&#39;vertex sectors) to be disjoint, for the audit kernel qualified by V1; contact allowed when the &#39;</span></div>
-<div class="line"><a name="l00003"></a><span class="lineno">    3</span>&#160;         <span class="stringliteral">&#39;requested clearance is zero&#39;</span>)</div>
+<b>Initial value:</b><div class="fragment"><div class="line"><a name="l00001"></a><span class="lineno">    1</span>&#160;=  (<span class="stringliteral">&#39;sufficient condition for the flat-ended tubes of radius r swept along the spline centerlines to be &#39;</span></div>
+<div class="line"><a name="l00002"></a><span class="lineno">    2</span>&#160;         <span class="stringliteral">&#39;disjoint, embedded (no fold, no self-contact) and separated by the requested clearance, for the audit &#39;</span></div>
+<div class="line"><a name="l00003"></a><span class="lineno">    3</span>&#160;         <span class="stringliteral">&#39;kernel qualified by V1; contact allowed when the requested clearance is zero&#39;</span>)</div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -619,7 +630,7 @@ The hashes are required for a success: if they cannot be built, a `passed` resul
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="../../dir_5f7b51b95acf1d521665910b610534f1.html">validation</a></li><li class="navelem"><a class="el" href="../../d5/df2/geometric__audit_8py.html">geometric_audit.py</a></li>
-    <li class="footer">Generated on Tue Nov 17 2026 19:32:33 for Fiber Packing System by <a href="https://www.doxygen.org/index.html"><img class="footer" src="../../doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.9.1 </li>
+    <li class="footer">Generated on Thu Dec 10 2026 13:21:14 for Fiber Packing System by <a href="https://www.doxygen.org/index.html"><img class="footer" src="../../doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.9.1 </li>
   </ul>
 </div>
 </body>

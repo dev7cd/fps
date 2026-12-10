@@ -1,4 +1,6 @@
 var searchData=
 [
-  ['write_5frecord_401',['write_record',['../d5/df2/geometric__audit_8py.html#a4170b7b496490a0a18bb03aa6b6f09ef',1,'validation::geometric_audit']]]
+  ['void_5frecords_450',['void_records',['../dc/dba/main_8py.html#a1a8d8bdce6a25d06c6fa7b70217f81a1',1,'main']]],
+  ['voids_5ffrom_5frecord_451',['voids_from_record',['../d4/dcd/regenerate_8py.html#a34a7774e4a3bfab89a03be582a8d7c9f',1,'regenerate']]],
+  ['voronoi_5fstatistics_452',['voronoi_statistics',['../dd/de0/statistics_8py.html#aebbb8c69b23ea3815fbb05cadcc1162f',1,'validation::statistics']]]
 ];

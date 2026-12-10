@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['loggingmixin_225',['LoggingMixin',['../dc/d99/classLoggingMixin.html',1,'']]]
+  ['loggingmixin_253',['LoggingMixin',['../dc/d99/classLoggingMixin.html',1,'']]]
 ];

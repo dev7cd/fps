@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['num_5ffibers_413',['num_fibers',['../df/dd1/classvisualization_1_1descriptors_1_1AD__PCA__Analyzer.html#ad3b5b9e5d412ff70801bb2a08724db82',1,'visualization::descriptors::AD_PCA_Analyzer']]]
+  ['min_5fsamples_5fper_5fspan_467',['MIN_SAMPLES_PER_SPAN',['../d4/dfa/spline_8py.html#a3e84a71fc709eab8831056bc3f376345',1,'geometry::spline']]]
 ];

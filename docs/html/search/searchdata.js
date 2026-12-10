@@ -2,9 +2,9 @@ var indexSectionsWithContent =
 {
   0: "_abcdefgijlmnprstuvw",
   1: "abcdfglmnprstuv",
-  2: "acdfgmrstv",
-  3: "_abcefgjlmnprstvw",
-  4: "acdefilnprs"
+  2: "acdfgmrstvw",
+  3: "_abcdefgjlmnprstvw",
+  4: "acdefilmnprs"
 };
 
 var indexSectionNames =

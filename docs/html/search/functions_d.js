@@ -1,6 +1,6 @@
 var searchData=
 [
-  ['save_5fparametric_5frecord_5fo1_333',['save_parametric_record_O1',['../dc/dba/main_8py.html#a49f7135abba5be2aa6d38fc547d8b9fe',1,'main']]],
-  ['segment_5fsegment_5fdistance_334',['segment_segment_distance',['../d4/d8d/audit__distance_8py.html#a4d7247b9f1e0d8a5479b0794593afb60',1,'validation::audit_distance']]],
-  ['software_5frecord_335',['software_record',['../dc/dba/main_8py.html#a650531a75ad5d4b2405c74abc247da4e',1,'main']]]
+  ['refresh_5fgeometry_377',['refresh_geometry',['../d9/d6e/classcore_1_1fiber_1_1Fiber.html#a532a9a1d6545fc598c2d2b069cd420c0',1,'core::fiber::Fiber']]],
+  ['refusal_378',['refusal',['../d5/df2/geometric__audit_8py.html#adc9e81e931e312a1f374ce0b7620890a',1,'validation::geometric_audit']]],
+  ['ripley_5fk_5ffunction_379',['ripley_k_function',['../dd/de0/statistics_8py.html#a8a2098141d34c5e9b63486895cccde0f',1,'validation::statistics']]]
 ];

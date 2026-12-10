@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['load_5frecord_317',['load_record',['../d4/dcd/regenerate_8py.html#ab5666c98ec5203c2ff9b132e7ea87b0c',1,'regenerate']]]
+  ['json_5fsafe_361',['json_safe',['../d5/df2/geometric__audit_8py.html#a9efc25ad3ab430c1956c545c2c72228e',1,'validation::geometric_audit']]]
 ];
