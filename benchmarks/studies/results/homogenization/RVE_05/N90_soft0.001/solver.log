@@ -1,0 +1,46 @@
+[rh] loaded 6 loading(s) from benchmarks/studies/results/homogenization/RVE_05/N90_soft0.001/loads.csv
+[MicrostructureLoader] Volume 3D RAW chargé [mode multi-phases, indices directs]
+  -> 2 phase(s) détectée(s) :
+     Phase 0 (matrice) : 692137 voxels  (94.943347 %)
+     Phase 1 (fibres ) : 36863 voxels  (5.056653 %)
+[rh] grid 90x90x90, vf=0.0506
+[rh] phase 0: E=3500.0000, nu=0.3500
+[rh] phase 1: E=72000.0000, nu=0.2200
+[rh] phase 2: E=3.5000, nu=0.3500
+  [LS iter 1] eq=0.0834 comp=0.1463
+  [LS iter 50] eq=0.0004 comp=0.0006
+  [LS iter 100] eq=0.0000 comp=0.0000
+  [LS iter 150] eq=0.0000 comp=0.0000
+  [LS] Convergence en 171 iterations (eq=4.326e-07, comp=9.837e-07)
+[rh] m=1/6 solved in 52.52s
+  [LS iter 1] eq=0.09 comp=0.17
+  [LS iter 50] eq=0.00 comp=0.00
+  [LS iter 100] eq=0.00 comp=0.00
+  [LS iter 150] eq=0.00 comp=0.00
+  [LS] Convergence en 155 iterations (eq=4.773e-07, comp=9.526e-07)
+[rh] m=2/6 solved in 54.71s
+  [LS iter 1] eq=0.09 comp=0.16
+  [LS iter 50] eq=0.00 comp=0.00
+  [LS iter 100] eq=0.00 comp=0.00
+  [LS iter 150] eq=0.00 comp=0.00
+  [LS] Convergence en 157 iterations (eq=4.614e-07, comp=9.508e-07)
+[rh] m=3/6 solved in 54.87s
+  [LS iter 1] eq=0.13 comp=0.15
+  [LS iter 50] eq=0.00 comp=0.00
+  [LS iter 100] eq=0.00 comp=0.00
+  [LS iter 150] eq=0.00 comp=0.00
+  [LS] Convergence en 156 iterations (eq=9.890e-07, comp=7.224e-07)
+[rh] m=4/6 solved in 55.32s
+  [LS iter 1] eq=0.12 comp=0.14
+  [LS iter 50] eq=0.00 comp=0.00
+  [LS iter 100] eq=0.00 comp=0.00
+  [LS iter 150] eq=0.00 comp=0.00
+  [LS] Convergence en 163 iterations (eq=9.545e-07, comp=8.081e-07)
+[rh] m=5/6 solved in 55.68s
+  [LS iter 1] eq=0.12 comp=0.14
+  [LS iter 50] eq=0.00 comp=0.00
+  [LS iter 100] eq=0.00 comp=0.00
+  [LS iter 150] eq=0.00 comp=0.00
+  [LS] Convergence en 162 iterations (eq=9.531e-07, comp=7.893e-07)
+[rh] m=6/6 solved in 55.00s
+[rh] wrote 6 loading rows to benchmarks/studies/results/homogenization/RVE_05/N90_soft0.001/stresses.csv; total 328.3s, peak mem 917.1 MB

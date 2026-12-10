@@ -1,0 +1,46 @@
+[rh] loaded 6 loading(s) from benchmarks/studies/results/homogenization/RVE_05/N180_soft0.001/loads.csv
+[MicrostructureLoader] Volume 3D RAW chargé [mode multi-phases, indices directs]
+  -> 2 phase(s) détectée(s) :
+     Phase 0 (matrice) : 5537459 voxels  (94.949571 %)
+     Phase 1 (fibres ) : 294541 voxels  (5.050429 %)
+[rh] grid 180x180x180, vf=0.0505
+[rh] phase 0: E=3500.0000, nu=0.3500
+[rh] phase 1: E=72000.0000, nu=0.2200
+[rh] phase 2: E=3.5000, nu=0.3500
+  [LS iter 1] eq=0.0424 comp=0.1430
+  [LS iter 50] eq=0.0002 comp=0.0006
+  [LS iter 100] eq=0.0000 comp=0.0000
+  [LS iter 150] eq=0.0000 comp=0.0000
+  [LS] Convergence en 172 iterations (eq=1.982e-07, comp=9.609e-07)
+[rh] m=1/6 solved in 586.67s
+  [LS iter 1] eq=0.05 comp=0.16
+  [LS iter 50] eq=0.00 comp=0.00
+  [LS iter 100] eq=0.00 comp=0.00
+  [LS iter 150] eq=0.00 comp=0.00
+  [LS] Convergence en 155 iterations (eq=2.536e-07, comp=9.565e-07)
+[rh] m=2/6 solved in 505.04s
+  [LS iter 1] eq=0.05 comp=0.16
+  [LS iter 50] eq=0.00 comp=0.00
+  [LS iter 100] eq=0.00 comp=0.00
+  [LS iter 150] eq=0.00 comp=0.00
+  [LS] Convergence en 157 iterations (eq=2.405e-07, comp=9.543e-07)
+[rh] m=3/6 solved in 429.10s
+  [LS iter 1] eq=0.07 comp=0.15
+  [LS iter 50] eq=0.00 comp=0.00
+  [LS iter 100] eq=0.00 comp=0.00
+  [LS iter 150] eq=0.00 comp=0.00
+  [LS] Convergence en 150 iterations (eq=6.669e-07, comp=9.901e-07)
+[rh] m=4/6 solved in 409.55s
+  [LS iter 1] eq=0.06 comp=0.14
+  [LS iter 50] eq=0.00 comp=0.00
+  [LS iter 100] eq=0.00 comp=0.00
+  [LS iter 150] eq=0.00 comp=0.00
+  [LS] Convergence en 160 iterations (eq=5.349e-07, comp=9.674e-07)
+[rh] m=5/6 solved in 427.61s
+  [LS iter 1] eq=0.06 comp=0.14
+  [LS iter 50] eq=0.00 comp=0.00
+  [LS iter 100] eq=0.00 comp=0.00
+  [LS iter 150] eq=0.00 comp=0.00
+  [LS] Convergence en 159 iterations (eq=5.477e-07, comp=9.599e-07)
+[rh] m=6/6 solved in 432.42s
+[rh] wrote 6 loading rows to benchmarks/studies/results/homogenization/RVE_05/N180_soft0.001/stresses.csv; total 2792.2s, peak mem 7144.1 MB

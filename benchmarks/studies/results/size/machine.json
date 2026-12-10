@@ -1,0 +1,13 @@
+{
+  "cpu": "13th Gen Intel(R) Core(TM) i5-1335U",
+  "logical_cpus": 12,
+  "memory_gb": 31.0,
+  "os": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+  "python": "3.13.5",
+  "numpy": "1.26.4",
+  "scipy": "1.17.1",
+  "numba": "0.65.0",
+  "fps_commit": "83507e6a029b1943156c402401a70872a167b636",
+  "jobs": 4,
+  "command": "python benchmarks/studies/run_studies.py size packing --jobs 4"
+}

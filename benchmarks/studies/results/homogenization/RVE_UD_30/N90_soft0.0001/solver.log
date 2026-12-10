@@ -1,0 +1,85 @@
+[rh] loaded 6 loading(s) from benchmarks/studies/results/homogenization/RVE_UD_30/N90_soft0.0001/loads.csv
+[MicrostructureLoader] Volume 3D RAW chargé [mode multi-phases, indices directs]
+  -> 3 phase(s) détectée(s) :
+     Phase 0 (matrice) : 495032 voxels  (67.905624 %)
+     Phase 1 (fibres ) : 219306 voxels  (30.083128 %)
+     Phase 2 (pores  ) : 14662 voxels  (2.011248 %)
+[rh] grid 90x90x90, vf=0.3008
+[rh] phase 0: E=3500.0000, nu=0.3500
+[rh] phase 1: E=72000.0000, nu=0.2200
+[rh] phase 2: E=0.3500, nu=0.3500
+  [LS iter 1] eq=0.0656 comp=0.2982
+  [LS iter 50] eq=0.0021 comp=0.0039
+  [LS iter 100] eq=0.0009 comp=0.0016
+  [LS iter 150] eq=0.0005 comp=0.0009
+  [LS iter 200] eq=0.0003 comp=0.0005
+  [LS iter 250] eq=0.0002 comp=0.0003
+  [LS iter 300] eq=0.0001 comp=0.0003
+  [LS iter 350] eq=0.0001 comp=0.0002
+  [LS iter 400] eq=0.0001 comp=0.0002
+  [LS iter 450] eq=0.0001 comp=0.0001
+  [LS iter 500] eq=0.0001 comp=0.0001
+  [LS iter 550] eq=0.0001 comp=0.0001
+  [LS iter 600] eq=0.0001 comp=0.0001
+  [LS iter 650] eq=0.0000 comp=0.0001
+  [LS iter 700] eq=0.0000 comp=0.0001
+  [LS iter 750] eq=0.0000 comp=0.0001
+  [LS iter 800] eq=0.0000 comp=0.0001
+  [LS iter 850] eq=0.0000 comp=0.0001
+  [LS iter 900] eq=0.0000 comp=0.0000
+  [LS iter 950] eq=0.0000 comp=0.0000
+  [LS iter 1000] eq=0.0000 comp=0.0000
+  [LS iter 1050] eq=0.0000 comp=0.0000
+  [LS iter 1100] eq=0.0000 comp=0.0000
+  [LS iter 1150] eq=0.0000 comp=0.0000
+  [LS iter 1200] eq=0.0000 comp=0.0000
+  [LS iter 1250] eq=0.0000 comp=0.0000
+  [LS iter 1300] eq=0.0000 comp=0.0000
+  [LS iter 1350] eq=0.0000 comp=0.0000
+  [LS iter 1400] eq=0.0000 comp=0.0000
+  [LS iter 1450] eq=0.0000 comp=0.0000
+  [LS iter 1500] eq=0.0000 comp=0.0000
+  [LS iter 1550] eq=0.0000 comp=0.0000
+  [LS iter 1600] eq=0.0000 comp=0.0000
+  [LS iter 1650] eq=0.0000 comp=0.0000
+  [LS iter 1700] eq=0.0000 comp=0.0000
+  [LS iter 1750] eq=0.0000 comp=0.0000
+  [LS iter 1800] eq=0.0000 comp=0.0000
+  [LS iter 1850] eq=0.0000 comp=0.0000
+  [LS iter 1900] eq=0.0000 comp=0.0000
+  [LS iter 1950] eq=0.0000 comp=0.0000
+  [LS iter 2000] eq=0.0000 comp=0.0000
+  [LS iter 2050] eq=0.0000 comp=0.0000
+  [LS iter 2100] eq=0.0000 comp=0.0000
+  [LS iter 2150] eq=0.0000 comp=0.0000
+  [LS iter 2200] eq=0.0000 comp=0.0000
+  [LS iter 2250] eq=0.0000 comp=0.0000
+  [LS iter 2300] eq=0.0000 comp=0.0000
+  [LS iter 2350] eq=0.0000 comp=0.0000
+  [LS iter 2400] eq=0.0000 comp=0.0000
+  [LS iter 2450] eq=0.0000 comp=0.0000
+  [LS iter 2500] eq=0.0000 comp=0.0000
+  [LS iter 2550] eq=0.0000 comp=0.0000
+  [LS iter 2600] eq=0.0000 comp=0.0000
+  [LS iter 2650] eq=0.0000 comp=0.0000
+  [LS iter 2700] eq=0.0000 comp=0.0000
+  [LS iter 2750] eq=0.0000 comp=0.0000
+  [LS iter 2800] eq=0.0000 comp=0.0000
+  [LS iter 2850] eq=0.0000 comp=0.0000
+  [LS iter 2900] eq=0.0000 comp=0.0000
+  [LS iter 2950] eq=0.0000 comp=0.0000
+  [LS iter 3000] eq=0.0000 comp=0.0000
+  [LS] ARRET SANS CONVERGENCE apres 3000 iterations (eq=2.276e-06, comp=4.422e-06, tolerance 1.000e-06, max_iter_reached)
+[rh] ECHEC DE CONVERGENCE : chargement m=0 (1/6), schema eyre_milton, 3000/3000 iterations, seuil 1.000e-06, residus eq=2.276e-06 comp=4.422e-06, statut max_iter_reached.
+[rh] Aucun resultat ecrit dans benchmarks/studies/results/homogenization/RVE_UD_30/N90_soft0.0001/stresses.csv. Diagnostic : benchmarks/studies/results/homogenization/RVE_UD_30/N90_soft0.0001/stresses.csv.failed.json
+--------------------------------------------------------------------------
+Primary job  terminated normally, but 1 process returned
+a non-zero exit code. Per user-direction, the job has been aborted.
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+mpirun detected that one or more processes exited with non-zero status, thus causing
+the job to be terminated. The first process to do so was:
+
+  Process name: [[58058,1],0]
+  Exit code:    2
+--------------------------------------------------------------------------

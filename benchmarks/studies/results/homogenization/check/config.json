@@ -1,0 +1,28 @@
+{
+  "grid": {
+    "Nx": 8,
+    "Ny": 8,
+    "Nz": 8,
+    "physical_size": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "geometry": {
+    "type": "from_raw_3d",
+    "filepath": "benchmarks/studies/results/homogenization/check/phases.raw",
+    "threshold": -1
+  },
+  "materials": [
+    {
+      "id": 0,
+      "E": 3500.0,
+      "nu": 0.35
+    }
+  ],
+  "solver": {
+    "max_iter": 50,
+    "tolerance": 1e-10
+  }
+}

@@ -1,0 +1,22 @@
+kind,case,expected,status,clearance,pair_kind,shift_periods,stage,cause
+fibers,"pair, clear (gap 1e-3)",passed,passed,0.0009999999999999246,pair,"[0, 0, 0]",decision,
+fibers,"pair, nearly touching (gap 1e-9)",passed,passed,9.999999509013868e-10,pair,"[0, 0, 0]",decision,
+fibers,"pair, nearly touching, clearance 1e-6 requested",failed,failed,9.999999509013868e-10,pair,"[0, 0, 0]",decision,"clearance 1.000000e-09 below the requested 1.000000e-06 (pair, fibers [1, 2])"
+fibers,"pair, overlap (gap -1e-6)",failed,failed,-1.0000000001605946e-06,pair,"[0, 0, 0]",decision,"envelope intersection (pair, fibers [1, 2]): clearance -1.000000e-06 < 0"
+fibers,"pair across face x (images, gap -1e-4)",failed,failed,-9.999999999996817e-05,pair,"[-1, 0, 0]",decision,"envelope intersection (pair, fibers [1, 2]): clearance -1.000000e-04 < 0"
+fibers,"pair across face x (images, gap +1e-4)",passed,passed,0.0001000000000000098,pair,"[-1, 0, 0]",decision,
+fibers,pair across edge xy (images),failed,failed,-0.004644660940672611,pair,"[-1, -1, 0]",decision,"envelope intersection (pair, fibers [1, 2]): clearance -4.644661e-03 < 0"
+fibers,pair across corner xyz (images),failed,failed,-0.007984378812835743,pair,"[-1, -1, -1]",decision,"envelope intersection (pair, fibers [1, 2]): clearance -7.984379e-03 < 0"
+fibers,fiber longer than the cell meets its own image,failed,failed,-0.021014924149605308,self image,"[-1, 0, 0]",decision,"envelope intersection (self image, fibers [1, 1]): clearance -2.101492e-02 < 0"
+fibers,"fiber longer than the cell, clear of its images",passed,passed,0.022840320665513447,self (zero shift),"[0, 0, 0]",decision,
+fibers,self-intersecting loop (zero shift),failed,failed,-0.030283407389293734,self (zero shift),"[0, 0, 0]",decision,"self-intersection (self (zero shift), fibers [1, 1]): clearance -3.028341e-02 < 0"
+fibers,loop whose passes are 0.1 apart,passed,passed,0.025102871730617343,self (zero shift),"[0, 0, 0]",decision,
+fibers,folded tube (radius of curvature < r),failed,failed,-0.01896554905236149,self (zero shift),"[0, 0, 0]",decision,tube folds: radius of curvature of fiber 1 can be as small as 0.1138 times its radius (must exceed 1)
+fibers,stale centerline (edited after sampling),undetermined,undetermined,,,,input validation,fiber 1: centerline differs from the samples of its spline (stale geometry); exports and the adapter would not see the same object
+fibers,image needing a shift of 2 periods (fiber longer than 2 cells),undetermined,undetermined,,,,periodic scope (F05),fiber 1: an image meeting the cell needs a shift of -2 periods along axis x (exports only handle -1/0/+1)
+fibers,non-integer fiber identifier,undetermined,undetermined,,,,input validation,fiber identifiers must be integers: [1.5]
+pores,"pores clear of fibers, pores and faces",passed,passed,0.27,,,,
+pores,pore overlapping a fiber,failed,failed,-0.009999999999999964,,,,pore 1 and fiber 1 overlap (gap -1.000000e-02)
+pores,pore closer to a fiber than the required gap,failed,failed,0.00020000000000002308,,,,pore 1 and fiber 1 are closer than the required gap 4.000e-04 (gap 2.000000e-04)
+pores,two pores overlapping,failed,failed,-0.010000000000000009,,,,"pores [1, 2] overlap (gap -1.000000e-02)"
+pores,pore nearly touching a face,failed,failed,9.999999999999593e-06,,,,"pore 1 nearly touches a face normal to x (gap or cap depth 1.000000e-05, required 4.000e-04)"

@@ -1,0 +1,38 @@
+{
+  "grid": {
+    "Nx": 90,
+    "Ny": 90,
+    "Nz": 90,
+    "physical_size": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "geometry": {
+    "type": "from_raw_3d",
+    "filepath": "benchmarks/studies/results/homogenization/RVE_UD_30/N90_soft0.001/phases.raw",
+    "threshold": -1
+  },
+  "materials": [
+    {
+      "id": 0,
+      "E": 3500.0,
+      "nu": 0.35
+    },
+    {
+      "id": 1,
+      "E": 72000.0,
+      "nu": 0.22
+    },
+    {
+      "id": 2,
+      "E": 3.5,
+      "nu": 0.35
+    }
+  ],
+  "solver": {
+    "max_iter": 3000,
+    "tolerance": 1e-06
+  }
+}

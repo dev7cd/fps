@@ -1,0 +1,25 @@
+[rh] loaded 6 loading(s) from benchmarks/studies/results/homogenization/tol1e-5/check/loads.csv
+[MicrostructureLoader] Volume 3D RAW chargé [mode multi-phases, indices directs]
+  -> 1 phase(s) détectée(s) :
+     Phase 0 (matrice) : 512 voxels  (100.000000 %)
+[rh] grid 8x8x8, vf=0.0000
+[rh] phase 0: E=3500.0000, nu=0.3500
+  [LS iter 1] eq=0.0000 comp=0.0000
+  [LS] Convergence en 1 iterations (residu 0.000e+00)
+[rh] m=1/6 solved in 0.00s
+  [LS iter 1] eq=0.00 comp=0.00
+  [LS] Convergence en 1 iterations (residu 0.000e+00)
+[rh] m=2/6 solved in 0.00s
+  [LS iter 1] eq=0.00 comp=0.00
+  [LS] Convergence en 1 iterations (residu 0.000e+00)
+[rh] m=3/6 solved in 0.00s
+  [LS iter 1] eq=0.00 comp=0.00
+  [LS] Convergence en 1 iterations (residu 0.000e+00)
+[rh] m=4/6 solved in 0.00s
+  [LS iter 1] eq=0.00 comp=0.00
+  [LS] Convergence en 1 iterations (residu 0.000e+00)
+[rh] m=5/6 solved in 0.00s
+  [LS iter 1] eq=0.00 comp=0.00
+  [LS] Convergence en 1 iterations (residu 0.000e+00)
+[rh] m=6/6 solved in 0.00s
+[rh] wrote 6 loading rows to benchmarks/studies/results/homogenization/tol1e-5/check/stresses.csv; total 0.0s, peak mem 19.7 MB

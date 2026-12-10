@@ -1,0 +1,42 @@
+{
+    "config": "benchmarks/studies/results/homogenization/RVE_UD_30/N90_soft0.0001/config.json",
+    "driver": "homogenize_rh",
+    "failed_loading": 0,
+    "failed_loading_strain": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+    ],
+    "loadings": [
+        {
+            "converged": false,
+            "iterations": 3000,
+            "m": 0,
+            "max_iter": 3000,
+            "residual_comp": 4.421820537667297e-06,
+            "residual_eq": 2.2762632172318655e-06,
+            "scheme": "eyre_milton",
+            "status": "max_iter_reached",
+            "tolerance": 1e-06
+        }
+    ],
+    "loadings_total": 6,
+    "loads": "benchmarks/studies/results/homogenization/RVE_UD_30/N90_soft0.0001/loads.csv",
+    "note": "Calcul incomplet : ce fichier est un diagnostic, pas un resultat.",
+    "output": "benchmarks/studies/results/homogenization/RVE_UD_30/N90_soft0.0001/stresses.csv",
+    "provenance": {
+        "code_branch": "feat/lumen",
+        "code_commit": "13bf14b",
+        "code_dirty": true,
+        "config_fnv1a64": "0x04c8cdea71f9c071",
+        "hostname": "C302L-L24P04.png.unicaen.fr",
+        "mpi_ranks": 1,
+        "note": "code_dirty reflete l'etat de l'arbre au moment du cmake ; voir include/sg/io/provenance.hpp",
+        "omp_threads": 8,
+        "run_timestamp_utc": "2026-12-09T23:44:51Z"
+    },
+    "status": "failed"
+}

@@ -50,3 +50,9 @@ venv/
 
 # RVEs written by the benchmarks (results/*.csv and *.json are versioned)
 benchmarks/results/rves/
+
+# Studies of the article revision (benchmarks/studies): scripts and results are
+# versioned; the RVEs and the voxel grids given to the FFT solver can be rebuilt
+benchmarks/studies/results/size/rves/
+benchmarks/studies/results/**/phases.raw
+!benchmarks/studies/results/homogenization/**/RVE_*/
